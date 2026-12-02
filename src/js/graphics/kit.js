@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- 그래픽
-const atlas = new Image();
+const atlas = createRenderImage();
 const F = A.frames;
 const spr = {};
 // 픽셀 아트 그리기 도우미 (16px 원본을 3배로)
@@ -20,11 +20,11 @@ const charOf = g => {
 const charBase = g => g.outfit && OUTFIT_PAL[g.outfit] ? g.outfit : g.doc ? 'doc' : g.dog ? 'dog' : g.civ ? 'civ' + (window.__PR ? ((g.look || 0) + g.id * 3) % (STAGE.cityLife ? 20 : 10) : (g.look || 0)) : g.dog ? 'dog' : g.lookout ? 'hunter' : g.target ? (g.id % 2 ? 'old' : 'noble') : g.kind === 'g3' ? 'samR' : g.kind === 'g2' ? 'samB' : 'sam';
 // ---- 프리렌더 배경 (Kenney Retro Urban Kit, CC0): 건물 외관 · 바닥 · 나무를 같은 3/4 투영으로 미리 찍은 그림
 const KIT_PROP = {};  // 키트 거리 소품 (쓰레기통 등)
-if (window.__KIT && window.__KIT.props) for (const k in window.__KIT.props) { const e = window.__KIT.props[k]; KIT_PROP[k] = { img: Object.assign(new Image(), { src: e.src }), ox: e.ox, oy: e.oy }; }
+if (window.__KIT && window.__KIT.props) for (const k in window.__KIT.props) { const e = window.__KIT.props[k]; KIT_PROP[k] = { img: Object.assign(createRenderImage(), { src: e.src }), ox: e.ox, oy: e.oy }; }
 const KIT = window.__KIT || null, kitG = {}, kitT = [], kitB = {};
 // 화단(숨는 곳)은 짙은 초록 생울타리 + 작은 흰 꽃 — 주황 단풍 나무(못 숨는 곳)와 한눈에 갈리게 다시 칠한다
 let kitBush = null;
-if (KIT && KIT.bush) { const im = new Image(); im.onload = () => { try {
+if (KIT && KIT.bush) { const im = createRenderImage(); im.onload = () => { try {
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d');
   x.drawImage(im, 0, 0); x.globalCompositeOperation = 'hue'; x.fillStyle = '#2f8a46'; x.fillRect(0, 0, c.width, c.height);
   x.globalCompositeOperation = 'saturation'; x.fillStyle = '#3a9a50'; x.fillRect(0, 0, c.width, c.height);
@@ -32,15 +32,15 @@ if (KIT && KIT.bush) { const im = new Image(); im.onload = () => { try {
   for (let i = 0; i < 9; i++) { const h = (i * 2654435761) >>> 0; x.fillStyle = i % 3 ? 'rgba(240,236,220,.85)' : 'rgba(255,214,120,.8)'; x.fillRect(4 + h % (c.width - 8), c.height * 0.25 + (h >> 8) % Math.max(1, Math.floor(c.height * 0.5)), 2, 2); }
   c.complete = true; c.naturalWidth = c.width; kitBush = c; } catch (e) { kitBush = im; } }; im.src = KIT.bush; }
 if (KIT) {
-  for (const [k, src] of Object.entries(KIT.ground || {})) { const im = new Image(); im.src = src; kitG[k] = im; }
-  (KIT.trees || []).forEach(src => { const im = new Image(); im.src = src; kitT.push(im); });
+  for (const [k, src] of Object.entries(KIT.ground || {})) { const im = createRenderImage(); im.src = src; kitG[k] = im; }
+  (KIT.trees || []).forEach(src => { const im = createRenderImage(); im.src = src; kitT.push(im); });
 }
 const kitOk = im => im && im.complete && im.naturalWidth > 0;
 const kitTex = {}, kitFurn = {};
 if (KIT) {
-  for (const [k, src] of Object.entries(KIT.tex || {})) kitTex[k] = Object.assign(new Image(), { src });
+  for (const [k, src] of Object.entries(KIT.tex || {})) kitTex[k] = Object.assign(createRenderImage(), { src });
   const sharedKinds=new Set(Object.values(window.__PROP_ART__?.frames||{}).map(a=>a.kind));
-  for (const [k, v] of Object.entries(KIT.furn || {})) if(!sharedKinds.has(k.split('_')[0]))kitFurn[k] = { img: Object.assign(new Image(), { src: v.src }), ox: v.ox, oy: v.oy };
+  for (const [k, v] of Object.entries(KIT.furn || {})) if(!sharedKinds.has(k.split('_')[0]))kitFurn[k] = { img: Object.assign(createRenderImage(), { src: v.src }), ox: v.ox, oy: v.oy };
 }
 // 실내 바닥 재질 (64px 텍스처를 한 칸으로): 나무 마루 · 짙은 마루(가로결) · 타일 · 콘크리트
 const kitFloorC = {};
@@ -62,12 +62,12 @@ function kitAttach() {
   for (const e of entries) {
     const b = BLD[e.i]; if (!b || [b.x0, b.y0, b.x1, b.y1, b.h].join() !== e.key.join()) continue;
     let k = cache[e.i];
-    if (!k) { k = cache[e.i] = { img: new Image(), ox: e.ox, oy: e.oy, w: e.w, h: e.h, c: null, gl: e.gl || [], g: null }; k.img.src = e.src; }
+    if (!k) { k = cache[e.i] = { img: createRenderImage(), ox: e.ox, oy: e.oy, w: e.w, h: e.h, c: null, gl: e.gl || [], g: null }; k.img.src = e.src; }
     b.kit = k; b.kitProps = e.props || null;
   }
   // New/revised layouts can have no legacy baked kit. Roof stair gameplay
   // still needs a visible, solid stair house and a door on the same landing.
-  BLD.forEach((b,i)=>{if(freeCityBuilding(b)&&!b.kitProps)b.kitProps=roofProps(b,i).filter(p=>studyStage()?['sh','tank','ac','vent','plant'].includes(p.t):p.t==='sh').map(p=>studyStage()&&p.t==='sh'?{...p,cells:[[p.sx,p.sy]]}:p);releaseCanvas(b.cityPropsC);b.cityPropsC=null;});
+  BLD.forEach((b,i)=>{if(freeCityBuilding(b)&&!b.kitProps)b.kitProps=roofProps(b,i).filter(p=>studyStage()?['sh','tank','ac','vent','plant'].includes(p.t):p.t==='sh').map(p=>studyStage()&&p.t==='sh'?{...p,cells:[[p.sx,p.sy]]}:p);dropCityRoofProps(b);});
   robBuild();
 }
 // 옥상 부분만 밤빛으로 한 번 어둡게 칠한 사본 (정면 벽은 매 프레임 조명에 따라 칠한다)

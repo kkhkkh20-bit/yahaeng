@@ -117,7 +117,7 @@ function drawGuardSprite(g) {
   if (usePR(k)) { const hb = holdingNow(g); if (hb) drawHeldBox(g.x, g.y, g.a, 1, false); const pose=targetGesturePose(g)||(STAGE.cityLife&&typeof npcGunPose==='function'?npcGunPose(g):null);drawPR(pose?.key||k, g.x, g.y, g.a, pose?.anim||guardAnim(g), S.t + g.id * 0.37, 1, 1 + (g.z || 0) * 0.05, 0, pose?.frame??-1); if (hb) drawHeldBox(g.x, g.y, g.a, 1, true); drawActorGear(g); return; }
   drawChar(k, g.x, g.y, g.a, g.moving || g.state === 'CAPTIVE', 1, 3, g.swingT > 0); drawActorGear(g);
 }
-const strayDogImage=new Image();if(A.strayDog?.src)strayDogImage.src=A.strayDog.src;
+const strayDogImage=createRenderImage();if(A.strayDog?.src)strayDogImage.src=A.strayDog.src;
 function drawDog(x, y, a, moving, alpha = 1, dead = false) {
   if(strayDogImage.complete&&strayDogImage.naturalWidth){
     const m=A.strayDog,row=dead?3:moving?1+Math.floor(S.t*7)%2:0,fr=m.frame,s=m.scale;

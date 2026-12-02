@@ -1,0 +1,81 @@
+{
+  "version": "v270",
+  "roofTraversalFixture": {
+    "rows": [
+      {
+        "visited": 30,
+        "roofPropImages": 32,
+        "roofPropRGBABytes": 21989376,
+        "reported": {
+          "maps": {
+            "pixels": 3145728,
+            "bytes": 12582912
+          },
+          "floors": {
+            "entries": 0,
+            "pixels": 0,
+            "bytes": 0,
+            "maxPixels": 8388608,
+            "maxEntries": 8
+          },
+          "roofs": 32,
+          "facades": 6
+        }
+      },
+      {
+        "visited": 60,
+        "roofPropImages": 60,
+        "roofPropRGBABytes": 37195776,
+        "reported": {
+          "maps": {
+            "pixels": 3145728,
+            "bytes": 12582912
+          },
+          "floors": {
+            "entries": 0,
+            "pixels": 0,
+            "bytes": 0,
+            "maxPixels": 8388608,
+            "maxEntries": 8
+          },
+          "roofs": 60,
+          "facades": 6
+        }
+      },
+      {
+        "visited": 90,
+        "roofPropImages": 90,
+        "roofPropRGBABytes": 62115840,
+        "reported": {
+          "maps": {
+            "pixels": 3145728,
+            "bytes": 12582912
+          },
+          "floors": {
+            "entries": 0,
+            "pixels": 0,
+            "bytes": 0,
+            "maxPixels": 8388608,
+            "maxEntries": 8
+          },
+          "roofs": 70,
+          "facades": 6
+        }
+      }
+    ],
+    "propsAliveAfterSceneChange": 0
+  },
+  "fixtureErrors": [],
+  "paused": {
+    "frames": 174,
+    "drawMs": 773.1000000042841,
+    "gameTimeAdvanced": 0
+  },
+  "skillsOverlay": {
+    "frames": 181,
+    "drawMs": 841.9999999916181,
+    "gameTimeAdvanced": 0,
+    "skillVisible": true
+  },
+  "liveErrors": []
+}

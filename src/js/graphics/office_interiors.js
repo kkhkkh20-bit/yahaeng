@@ -1,5 +1,5 @@
 // Purchased 2D pixels. Render choices never mutate the collision grid or AI.
-const officeArt=A.office||null,officeAtlas=new Image();
+const officeArt=A.office||null,officeAtlas=createRenderImage();
 let officeArtDirty=false;
 officeAtlas.onload=()=>{officeArtDirty=true;};
 if(officeArt?.src)officeAtlas.src=officeArt.src;

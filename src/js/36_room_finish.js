@@ -1,7 +1,7 @@
 // A single authored office is the free-asset lighting pilot. All art is 2D at runtime.
 const roomArt={};
 for(const[key,a]of Object.entries(window.__ROOM_ART__||{})){
- const img=new Image();roomArt[key]={...a,img};img.onload=()=>{if(S?.roomFinish)invalidateFloorCanvases();};img.src=a.src;
+ const img=createRenderImage();roomArt[key]={...a,img};img.onload=()=>{if(S?.roomFinish)invalidateFloorCanvases();};img.src=a.src;
 }
 function roomArtDraw(x,key,px,py,alpha=1,scale=1){
  const a=roomArt[key];if(!a?.img.complete||!a.img.naturalWidth)return false;

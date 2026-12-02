@@ -206,7 +206,7 @@ function signalLets(light, v, x0, y0, x1, y1) {
 // 보행 신호는 차량 신호기와 따로, 횡단보도 양 끝 보도에 선다
 const SIG_COL = { G: '#2ee87a', Y: '#ffc21f', R: '#ff3434' };
 // 구운 신호등 그림 (tools/prerender/bake_signals.py: 기둥·팔·신호기를 건물과 같은 3/4 시점으로 렌더). 켜진 등만 위에 그린다
-const sigArt = A.citySignals, sigAtlas = sigArt ? Object.assign(new Image(), { src: sigArt.src }) : null, sigReady = () => !!(sigAtlas && sigAtlas.complete && sigAtlas.naturalWidth);
+const sigArt = A.citySignals, sigAtlas = sigArt ? Object.assign(createRenderImage(), { src: sigArt.src }) : null, sigReady = () => !!(sigAtlas && sigAtlas.complete && sigAtlas.naturalWidth);
 // 켜진 렌즈: 3px 반지름 도트 원판 + 가운데 밝은 점 + 번짐
 function sigLens(x, y, col, arrowA) {
   x = Math.round(x); y = Math.round(y);

@@ -37,6 +37,7 @@ FAST.extend(['t_free_city_pilot','t_world_art','t_building_finish','t_entry_cour
 FAST.extend(['t_window_peek_surface','t_light_presentation'])
 FAST.extend(['t_campaign_depth','t_campaign_variety','t_office_campaign','t_play_polish','t_play_wayfinding'])
 FAST.extend(['t_review_polish','t_render_cache_lifecycle'])
+FAST.append('t_render_stability')
 FAST.extend(['t_skill_preparation','t_assassination_rhythm','t_takedown_beats','t_finish_review','t_physical_interactions','t_hero_fluid_motion','t_action_flow'])
 if '--fast' in sys.argv: SUITE = [f for f in SUITE if os.path.basename(f)[:-3] in FAST]
 
@@ -62,6 +63,7 @@ def main():
         subprocess.run(['node', os.path.join(ROOT, 'tests/integration/physical_interactions.cjs')], cwd=ROOT, check=True)
         subprocess.run(['node', os.path.join(ROOT, 'tests/integration/runtime_stability.cjs')], cwd=ROOT, check=True)
         subprocess.run(['node', os.path.join(ROOT, 'tests/integration/canvas_cache.cjs')], cwd=ROOT, check=True)
+        subprocess.run(['node', os.path.join(ROOT, 'tests/integration/render_demand.cjs')], cwd=ROOT, check=True)
         subprocess.run(['node', os.path.join(ROOT, 'tests/integration/ambient_chats.cjs')], cwd=ROOT, check=True)
         subprocess.run(['node', os.path.join(ROOT, 'tests/integration/sign_culling.cjs')], cwd=ROOT, check=True)
     if '--no-build' not in sys.argv: subprocess.run([sys.executable, os.path.join(ROOT, 'build.py')], check=True)

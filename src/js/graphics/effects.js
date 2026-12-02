@@ -1,7 +1,7 @@
 // Pre-rendered PixelFX. No live particle simulation, per-frame image decoding,
 // canvas allocation, gameplay light or sound is added by a visual effect.
 const FX_META=A.pixelfx||null,FX_LIMIT=24;
-const fxAtlas=FX_META?Object.assign(new Image(),{src:FX_META.src}):null;
+const fxAtlas=FX_META?Object.assign(createRenderImage(),{src:FX_META.src}):null;
 const pixelFxEnabled=()=>!!FX_META&&!STAGE?.artSlice;
 const reducedFxMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function spawnEffect(kind,at,opts={}) {
