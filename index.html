@@ -2216,6 +2216,13 @@ body.guide-min #hud #stealth .sth-txt{display:none}
 body.guide-min #hud #stealth{padding:5px 6px}
 body.guide-min #episodeRadioAction{display:none}
 
+/* Compact live radio leaves room for the scene; mission inspection stays full. */
+body.touch #hud #episodeRadio[data-compact=true]{padding:7px 10px;border-left-width:2px;gap:0}
+body.touch #hud #episodeRadio[data-compact=true] #episodeRadioFace,
+body.touch #hud #episodeRadio[data-compact=true] .episode-radio-copy>b{display:none}
+body.touch #hud #episodeRadio[data-compact=true] p{margin:0;font-size:13px;line-height:1.45}
+#hud #wantBox[hidden]{display:none!important}
+
 /* Keep the original prerequisite tree. Brass is learnable, ivory is learned. */
 #skillScreen{--sk-ground:#10171d;--sk-panel:#19232c;--sk-line:#39464d;--sk-ink:#eee8d9;--sk-muted:#a7b2b4;--sk-gold:#d1b57e;background:var(--sk-ground);color:var(--sk-ink);color-scheme:dark}
 #skillScreen .skill-panel{padding:24px 32px 16px;max-width:1560px}
@@ -2802,6 +2809,20 @@ body.touch #hud #quickItems output{border-radius:2px;color:#f5dfb3;background:#1
 /* Match the actual action typography where older component rules set a weight. */
 #skillScreen .back,#skillScreen #btnSkillRewards,#skillScreen #btnSkillReset,#skillScreen .skill-detail-actions button:not(:disabled):not(.skill-equip),#help .panel button,#brief .br-tools button,#brief #btnBrGo,#pause .pz-big,#end .endacts button,#caseBoard .case-board-head button{font-weight:600}
 
+/* Keep node art, state and price separate even in the fitted tree. */
+#skillScreen .skill-node .skill-label{color:#d5deda}
+#skillScreen .skill-tree.fit-compact .skill-node .skill-label{font-size:13px;line-height:1.4}
+#skillScreen .skill-node .skill-state-mark{top:-7px;right:-9px;width:16px;height:16px;border-width:1px}
+#skillScreen .skill-node .skill-state-mark svg{width:10px;height:10px}
+#skillScreen .skill-tree.fit-compact .skill-node button{margin-bottom:20px}
+#skillScreen .skill-node .skill-cost{line-height:1.2;padding:2px 4px;border-width:1px}
+#skillScreen .skill-links path.locked{stroke:#72858e;stroke-dasharray:4 4}
+#caseBoard .case-node.unknown[aria-pressed=true] .case-face{color:#34434c;opacity:1}
+#caseBoard .case-node.unknown[aria-pressed=true] .case-face svg{color:#34434c}
+@media(max-width:699px){#skillScreen .skill-node .skill-label{font-size:13px}}
+
+#skillScreen .skill-tree.fit-compact .skill-node .skill-cost{font-size:11px;min-width:28px}
+
 /* The departure sheet and dialogue use the same ivory/ink material as the title. */
 @media(max-width:700px) and (min-height:700px){
  #brief .br-wrap{height:auto;max-height:100%;justify-content:center}
@@ -3073,7 +3094,7 @@ body.touch #hud #quickItems output{border-radius:2px;color:#f5dfb3;background:#1
       <button class="ghost" id="btnNewCampaign" type="button" hidden>처음부터 시작</button>
     </nav>
   </div>
-  <footer class="title-footer"><span>잠입 · 암살 · 추적</span><span>v268 · 2026-11-15</span></footer>
+  <footer class="title-footer"><span>잠입 · 암살 · 추적</span><span>v269 · 2026-12-02</span></footer>
 </div>
 
 <dialog id="caseBoard" aria-labelledby="caseBoardTitle"><header class="case-board-head"><div><small>작전 목표 · 금성회 해체</small><h2 id="caseBoardTitle">끊어진 보고선</h2><p id="casePressure"></p></div><button type="button" id="btnCaseClose" aria-label="조직도 닫기">닫기 ×</button></header><div class="case-board-body"><div id="caseHierarchy" aria-label="금성회 간부 조직도"></div><aside id="caseDetail" aria-live="polite"></aside></div><footer><span id="caseProgress"></span><small>간부 처치 → 새 단서 → 상급자 신원과 동선 확인</small></footer></dialog>
@@ -3191,7 +3212,7 @@ body.touch #hud #quickItems output{border-radius:2px;color:#f5dfb3;background:#1
       <button class="pz-big" id="btnRestart2" type="button">처음부터</button>
       <button class="pz-big" id="btnMenu2" type="button">의뢰 선택</button>
       <button class="pz-big" id="btnSet2" type="button">설정</button>
-      <small class="fx-sub" id="pauseVersion">v268 · 2026-11-15</small>
+      <small class="fx-sub" id="pauseVersion">v269 · 2026-12-02</small>
     </div>
     <div class="pz-side">
       <div class="pz-todo"><small>추적할 의뢰 목표</small><div id="missionGoals"></div></div>
@@ -3268,8 +3289,8 @@ body.touch #hud #quickItems output{border-radius:2px;color:#f5dfb3;background:#1
 <script defer src="./assets/036013c8b6159cbcc672.js" onload="window.__boot.loaded()" onerror="window.__boot.fail('스크립트 다운로드 실패')"></script>
 <script defer src="./assets/508c79b336731eab1cb0.js" onload="window.__boot.loaded()" onerror="window.__boot.fail('스크립트 다운로드 실패')"></script>
 <script defer src="./assets/a337b747256c483a23b9.js" onload="window.__boot.loaded()" onerror="window.__boot.fail('스크립트 다운로드 실패')"></script>
-<script defer src="./assets/5a9bcc3b41a5e2933b4d.js" onload="window.__boot.loaded()" onerror="window.__boot.fail('스크립트 다운로드 실패')"></script>
+<script defer src="./assets/6dc06e398de62e2d3905.js" onload="window.__boot.loaded()" onerror="window.__boot.fail('스크립트 다운로드 실패')"></script>
 <script defer src="./assets/3ee657a0eec6624f934e.js" onload="window.__boot.loaded()" onerror="window.__boot.fail('스크립트 다운로드 실패')"></script>
-<script defer src="./assets/94933daa3bf4fd5f90e9.js" onload="window.__boot.loaded()" onerror="window.__boot.fail('스크립트 다운로드 실패')"></script>
+<script defer src="./assets/ee41fd2779bfc4ef9d78.js" onload="window.__boot.loaded()" onerror="window.__boot.fail('스크립트 다운로드 실패')"></script>
 </body>
 </html>
