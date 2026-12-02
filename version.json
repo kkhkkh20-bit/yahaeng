@@ -1,12 +1,12 @@
 {
   "edition": "2d-campaign",
-  "version": "v271",
-  "source_sha256": "c4c757850a9a219a5cb6e025548757cab18c2b87eb07b6758be21fd1b0cd9a44",
-  "html_bytes": 328292,
-  "source_bytes": 40761597,
+  "version": "v272",
+  "source_sha256": "3ce7d3c7112c6d2f816fa73109178ce4ebcf7ed1bdf8e4d00bca6d036a0c81d3",
+  "html_bytes": 343172,
+  "source_bytes": 40777801,
   "scripts": 8,
   "assets": 425,
-  "asset_bytes": 30429248,
+  "asset_bytes": 30430240,
   "deployed_assets": 425,
-  "deployed_asset_bytes": 30429248
+  "deployed_asset_bytes": 30430240
 }
