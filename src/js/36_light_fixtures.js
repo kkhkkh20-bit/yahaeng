@@ -85,7 +85,7 @@ function syncOutdoorLamps() {
     for(const l of S.lamps)if(l.outdoor&&!flOf(l)) {
       rebuildLampPolygon(l);
     }
-    LG=null;for(const k in lightCache)delete lightCache[k];
+    LG=null;invalidateStaticLightCache();
   }setLayer(L0);return n;
 }
 // 거리 가로등 기둥을 256px 칸으로 나눠 둔다: 사람 수백 명이 매 프레임 가로등 전부(수백 개)를 훑지 않게

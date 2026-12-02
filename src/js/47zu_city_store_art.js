@@ -3,7 +3,7 @@
 const cornerStoreArt = A.cornerStore || null, cornerStoreAtlas = new Image(); let cornerStoreDirty = false;
 cornerStoreAtlas.onload = () => { cornerStoreDirty = true; }; if (cornerStoreArt?.src) cornerStoreAtlas.src = cornerStoreArt.src;
 const cornerStoreReady = () => !!cornerStoreArt && cornerStoreAtlas.complete && cornerStoreAtlas.naturalWidth > 0;
-function refreshCornerStore() { if (!cornerStoreDirty || !S || typeof mapC === 'undefined' || !mapC) return; const layer = CUR_F; try { setLayer(0); requestMapRebuild(); S.floorC = {}; cornerStoreDirty = false; } finally { setLayer(layer); } }
+function refreshCornerStore() { if (!cornerStoreDirty || !S || typeof mapC === 'undefined' || !mapC) return; const layer = CUR_F; try { setLayer(0); requestMapRebuild(); invalidateFloorCanvases(); cornerStoreDirty = false; } finally { setLayer(layer); } }
 function cornerStoreBlit(x, name, dx, by) { const r = cornerStoreArt.frames[name]?.rect; if (!r) return false; x.imageSmoothingEnabled = false; x.drawImage(cornerStoreAtlas, ...r, Math.round(dx), Math.round(by - r[3] * 1.5), r[2] * 1.5, r[3] * 1.5); return true; }
 const STORE_SIGN = /편의점|마트|슈퍼|시장|상회/;
 // 이 칸이 편의점 층 실내인가 (지금 그리는 층 CUR_F)

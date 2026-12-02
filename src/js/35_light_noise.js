@@ -10,7 +10,7 @@ function rebuildLampPolygon(l){
 }
 function refreshLightMasks(){
  for(const l of S.lamps)rebuildLampPolygon(l);
- for(const key in lightCache)delete lightCache[key];
+ invalidateStaticLightCache();
 }
 // 광원 위치는 유지하고, 손이 닿는 조명 본체 앞을 상호작용 지점으로 쓴다.
 function lampControl(l) {

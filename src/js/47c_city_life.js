@@ -238,7 +238,10 @@ function signStyle(txt) { for (const [re, bg, fg, ac] of SIGN_STYLE) if (re.test
 function signHash(b) { return ((b.x0 * 73856093) ^ (b.y0 * 19349663)) >>> 0; }
 function drawStoreSigns(b, lit) {
   if (b.kind !== 'shop' || !b.fh || !b.signs) return;
-  const hs = signHash(b), x0 = b.x0 * TILE, w = (b.x1 - b.x0 + 1) * TILE; if (!inView(x0 + w / 2, b.y1 * TILE, w)) return;
+  const hs=signHash(b),x0=b.x0*TILE,w=(b.x1-b.x0+1)*TILE;
+  const [vx,vy,vw,vh]=viewRect(0),top=Math.min(b.y1*TILE-72,(b.y1-b.fh+1)*TILE-12),bottom=b.y1*TILE+24;
+  // Both signboards, their lettering and glow fit inside this rectangle.
+  if(x0+w+42<vx||x0-20>vx+vw||bottom<vy||top>vy+vh)return;
   ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   // 가로 간판: 1층 출입구 차양보다 위(2층 창 아랫단)에 건다
   const name = (b.signs[0] || '').trim();

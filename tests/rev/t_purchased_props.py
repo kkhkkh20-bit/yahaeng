@@ -37,6 +37,9 @@ async def main():
  async with async_playwright()as p:
   b=await p.chromium.launch();q=await b.new_page(viewport={'width':1200,'height':900});await q.goto('about:blank')
   await q.evaluate('''a=>{window.A={purchasedProps:a};window.TILE=48;window.TAU=Math.PI*2;window.tc=x=>x*48+24;window.CUR_F=3;window.S={floorC:{old:1},items:[],props:[],lamps:[],ladders:[]};window.STAGE={};window.FURN=[];window.BLD=[{x0:0,y0:0,x1:10,y1:10}];window.G=Array.from({length:11},(_,y)=>Array(11).fill(y?'w':'#'));window.bldAt=()=>0;window.flOf=o=>o.fl||0;window.OFFICE_STYLES={security:{},residence:{},estate:{}};window.testStyle={};window.officeStyle=()=>testStyle;window.officeReady=()=>true;window.officeDecorLayout=()=>[];window.mapC={old:1};window.miniBase={old:1};window.setLayer=f=>{CUR_F=f};window.renderCount=0;window.renderMap=()=>({generation:++renderCount});window.bigify=a=>a;window.requestMapRebuild=()=>{window.mapC=bigify(renderMap());};}''',m)
+  caches=(R/'src/js/runtime/canvas_cache.js').read_text()
+  floor=(R/'src/js/render/map_cache.js').read_text();floor=floor[floor.index('const floorCanvasPools='):floor.index('function releaseBigCanvas')]
+  await q.add_script_tag(content=caches+'\nconst COARSE_RENDER_CACHE=true;\n'+floor)
   module=(R/'src/js/graphics/purchased_props.js').read_text();await q.add_script_tag(content=module+'\nwindow.PROP_TEST={purchasedPropsReady,purchasedPropFrame,purchasedPropBlit,purchasedPropCargoBounds,drawPurchasedPropCargo,purchasedPropFurnKey,purchasedPropFurnBounds,drawPurchasedPropFurn,purchasedPropWallLayout,refreshPurchasedProps};')
   await q.wait_for_function('PROP_TEST.purchasedPropsReady()')
   r=await q.evaluate('''()=>{const T=PROP_TEST,check=(v,m)=>{if(!v)throw Error(m)},c=document.createElement('canvas');c.width=800;c.height=500;const x=c.getContext('2d');let draws=[];const raw=x.drawImage;x.drawImage=function(...a){draws.push(a);return raw.apply(this,a)};

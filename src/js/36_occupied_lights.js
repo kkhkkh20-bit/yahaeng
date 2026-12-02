@@ -35,6 +35,6 @@ function syncOccupiedLights(restoring=false){
     rebuildLampPolygon(lamp);S.lamps.push(lamp);local.push(lamp);
    }
   }
-  S.occupiedLightVersion=259;LG=null;S.floorC={};for(const key in lightCache)delete lightCache[key];refreshBodyLighting();
+  S.occupiedLightVersion=259;LG=null;invalidateFloorCanvases();invalidateStaticLightCache();refreshBodyLighting();
  }finally{setLayer(previous);}
 }

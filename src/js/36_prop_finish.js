@@ -1,7 +1,7 @@
 // Shared, grounded 2D furniture. One atlas avoids a request and GPU texture per prop.
 const propArt=window.__PROP_ART__||{frames:{}},propAtlas=new Image();
 let propArtDirty=false;
-propAtlas.onload=()=>{propArtDirty=true;if(S)S.floorC={};};
+propAtlas.onload=()=>{propArtDirty=true;if(S)invalidateFloorCanvases();};
 if(propArt.src)propAtlas.src=propArt.src;
 const propClothKinds=new Set(['bed','bedD','cbed','sofa','sofaV','rug','chair','chairD']);
 function propArtFrame(it){
@@ -54,7 +54,7 @@ function refreshPropArt(){
  if(!propArtDirty||!S||!mapC)return;
  // An atlas arriving after departure replaces both floor caches in one repaint.
  // No world update, randomness, collision or lighting computation is involved.
- const layer=CUR_F;try{setLayer(0);requestMapRebuild();S.floorC={};miniBase=null;propArtDirty=false;}finally{setLayer(layer);}
+ const layer=CUR_F;try{setLayer(0);requestMapRebuild();invalidateFloorCanvases();miniBase=null;propArtDirty=false;}finally{setLayer(layer);}
 }
 // Quiet, authored environmental art baked with each floor. These marks never
 // act as UI, colliders or additional interaction targets.
