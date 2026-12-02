@@ -12,6 +12,7 @@ function createCanvasCache(maxPixels,maxEntries=Infinity,onEvict=()=>{}){
    while(entries.size>1&&(pixels>maxPixels||entries.size>maxEntries))remove(entries.keys().next().value);
    return canvas;
   },
+  delete(key){remove(key);},
   clear(){for(const k of [...entries.keys()])remove(k);},
   snapshot(){return{entries:entries.size,pixels,bytes:pixels*4,maxPixels,maxEntries};}
  };

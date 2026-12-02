@@ -1,6 +1,6 @@
 // Kenney CC0 fixtures are baked into 2D; no model loading in the game.
 const lightArtImages={};
-for(const [name,a]of Object.entries(window.__LIGHT_ART__||{}))lightArtImages[name]={...a,img:Object.assign(new Image(),{src:a.src})};
+for(const [name,a]of Object.entries(window.__LIGHT_ART__||{}))lightArtImages[name]={...a,img:Object.assign(createRenderImage(),{src:a.src})};
 function drawLightArt(name,x,y,alpha=1,scale=1) {
   const a=lightArtImages[name];if(!a||!a.img.complete||!a.img.naturalWidth)return false;
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.globalAlpha*=alpha;ctx.drawImage(a.img,x+a.ox*scale,y+a.oy*scale,a.w*scale,a.h*scale);ctx.restore();return true;

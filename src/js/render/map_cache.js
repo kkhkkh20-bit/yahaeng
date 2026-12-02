@@ -7,7 +7,7 @@ const BIG_T = 1024, COARSE_RENDER_CACHE=!!(window.matchMedia&&matchMedia('(point
 // 큰 도시(232×199칸)는 한 장이 11000×9500px라 휴대폰에서는 캔버스 한도를 넘고, 데스크톱도 처음 그릴 때 오래 멈춘다
 // 그림 자산이 준비될 때마다 바닥 지도를 바로 다시 굽지 않고, 표시만 해 두었다가 다음 그리기 시작에 한 번만 굽는다
 let mapRebuildWanted = false;
-function requestMapRebuild() { if(!mapRebuildWanted)invalidateFloorCanvases();mapRebuildWanted = true; }
+function requestMapRebuild() { if(!mapRebuildWanted)invalidateFloorCanvases();mapRebuildWanted = true;requestWorldRender(); }
 function flushMapRebuild(){
  if(!mapRebuildWanted||!G)return;const L=CUR_F;
  try{setLayer(0);const next=renderMapBig();releaseBigCanvas(mapC);mapC=next;invalidateFloorCanvases();mapRebuildWanted=false;}finally{setLayer(L);}
@@ -56,12 +56,16 @@ function prefetchBig(B) {
 }
 // 큰 도시 지붕 그림: 건물 수백 채를 시작할 때 다 굽지 않고(약 80MB), 처음 쓸 때 굽고 최근 ROOF_CAP채만 남긴다
 const ROOF_CAP=COARSE_RENDER_CACHE?70:160,roofLive=[];
+// Roof props cover the whole building canvas too. Bound their pixels as well
+// as their count, and remove the building's reference when a canvas is evicted.
+const roofPropCache=createCanvasCache(1024*1024*(COARSE_RENDER_CACHE?4:8),COARSE_RENDER_CACHE?24:48,(b,c)=>{if(b.cityPropsC===c)b.cityPropsC=null;});
+function dropCityRoofProps(b){roofPropCache.delete(b);releaseCanvas(b.cityPropsC);b.cityPropsC=null;}
 function lazyRoof(b, i) {
   let c = null;
   Object.defineProperty(b, 'roofC', { configurable: true, enumerable: true,
     get() { const at=roofLive.indexOf(b);if(at>=0)roofLive.splice(at,1);if(!c)c=buildRoofCanvas(b,i);roofLive.push(b);while(roofLive.length>ROOF_CAP){const o=roofLive.shift();if(o!==b)o.dropRoof();}return c; },
     set(v) { c = v; } });
-  b.dropRoof = () => { if (c && c.width) { c.width = c.height = 0; } c = null; };
+  b.dropRoof = () => { releaseCanvas(c);c=null;dropCityRoofProps(b); };
 }
 // 하수도 · 환풍구 그림: 칸이 하나도 없으면 그리지 않고, 큰 지도면 조각마다 필요할 때 굽는다
 function bigLayer(render, has) {
@@ -101,7 +105,7 @@ function floorCanvasPool(){
 }
 function invalidateFloorCanvases(state=S){
  if(!state)return;const values=state.floorC;if(values){const pool=floorCanvasPools.get(values);if(pool)pool.clear();else for(const c of Object.values(values))releaseCanvas(c);}
- state.floorC={};
+ state.floorC={};requestWorldRender();
 }
 function releaseBigCanvas(B){
  if(!B)return;
@@ -113,12 +117,13 @@ function resetSceneCanvasCaches(){
  invalidateFloorCanvases();
  for(const B of [mapC,ugC,ventC,S_ugC])releaseBigCanvas(B);
  mapC=ugC=ventC=S_ugC=null;mapRebuildWanted=false;
- for(const b of BLD){if(b.dropRoof)b.dropRoof();else releaseCanvas(b.roofC);releaseCanvas(b.cityPropsC);b.cityPropsC=null;releaseCanvas(b._facade?.c);b._facade=null;}
+ for(const b of BLD){if(b.dropRoof)b.dropRoof();else releaseCanvas(b.roofC);dropCityRoofProps(b);releaseCanvas(b._facade?.c);b._facade=null;}
+ roofPropCache.clear();
  for(const b of roofLive)b.dropRoof();roofLive.length=0;
  for(const b of facadeLive){releaseCanvas(b._facade?.c);b._facade=null;}facadeLive.length=0;
  invalidateStaticLightCache();lampFieldCache=new WeakMap();
 }
 function renderCacheInfo(){
  const buffers=[mapC,ugC,ventC,S_ugC].filter(Boolean),pixels=buffers.reduce((n,b)=>n+(b.big?b.tiles.reduce((p,c)=>p+canvasPixels(c),0):canvasPixels(b)),0);
- return{maps:{pixels,bytes:pixels*4},floors:S?floorCanvasPool().snapshot():null,roofs:roofLive.length,facades:facadeLive.length};
+ return{maps:{pixels,bytes:pixels*4},floors:S?floorCanvasPool().snapshot():null,roofs:roofLive.length,roofProps:roofPropCache.snapshot(),facades:facadeLive.length};
 }

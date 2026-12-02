@@ -1,10 +1,11 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),path=require('path');
 const R=path.resolve(__dirname,'../..'),read=p=>fs.readFileSync(path.join(R,'src/js',p),'utf8');
 const C=vm.createContext({console,Map,Set,WeakMap,Math,window:{matchMedia:()=>({matches:true})},matchMedia:()=>({matches:true}),S:{floorC:{},player:{x:12,y:34},items:[{got:true}]},BLD:[],facadeLive:[],viewRect:()=>[0,0,100,100]});
-vm.runInContext(read('runtime/canvas_cache.js'),C);
+vm.runInContext(read('runtime/render_demand.js'),C);vm.runInContext(read('runtime/canvas_cache.js'),C);
 const canvas=(w,h)=>({width:w,height:h});C.a=canvas(6,6);C.b=canvas(6,6);C.c=canvas(6,6);
 vm.runInContext('var evicted=[];var pool=createCanvasCache(100,9,k=>evicted.push(k));pool.set("a",a);pool.set("b",b);pool.get("a");pool.set("c",c)',C);
 assert.equal(C.a.width,6);assert.equal(C.b.width,0);assert.equal(vm.runInContext('pool.snapshot().pixels',C),72);assert.deepEqual([...C.evicted],['b']);
+vm.runInContext('pool.delete("a");pool.delete("a")',C);assert.equal(C.a.width,0);assert.equal(vm.runInContext('pool.snapshot().pixels',C),36);
 C.huge=canvas(11,11);C.small=canvas(2,2);vm.runInContext('pool.set("huge",huge)',C);assert.equal(C.huge.width,11);assert.equal(vm.runInContext('pool.snapshot().entries',C),1);
 vm.runInContext('pool.set("small",small);pool.clear();pool.clear()',C);assert.equal(C.huge.width,0);assert.equal(C.small.height,0);assert.equal(vm.runInContext('pool.snapshot().bytes',C),0);
 vm.runInContext(read('render/map_cache.js'),C);
@@ -22,4 +23,14 @@ assert.equal(C.lightGround.width,0);assert.equal(C.lightUpper.width,100);
 C.buildRoofCanvas=()=>canvas(200,200);vm.runInContext('var building={};lazyRoof(building,0);var roof=building.roofC;BLD.push(building);var facade={c:{width:100,height:100}};building._facade=facade;facadeLive.push(building);mapC=lazyBig(4096,4096,bake);var oldTile=mapC.get(0);var world=JSON.stringify({player:S.player,items:S.items});resetSceneCanvasCaches();resetSceneCanvasCaches()',C);
 assert.equal(vm.runInContext('roof.width',C),0);assert.equal(vm.runInContext('facade.c.width',C),0);assert.equal(vm.runInContext('oldTile.width',C),0);assert.equal(C.lightUpper.width,0);
 assert.equal(vm.runInContext('roofLive.length+facadeLive.length',C),0);assert.equal(vm.runInContext('JSON.stringify({player:S.player,items:S.items})===world',C),true,'render disposal changed world state');
-console.log('PASS canvas cache: byte/count LRU, oversize handling, idempotent disposal, floor dictionaries, retired maps, lighting/facade/roof release and world-state isolation');
+// Props have a byte budget even before the base-roof count cap is reached.
+C.propCanvases=Array.from({length:6},()=>canvas(1024,1024));
+vm.runInContext('var propBuildings=propCanvases.map((c,i)=>{const b={cityPropsC:c};lazyRoof(b,i);roofPropCache.set(b,c);return b;});',C);
+assert.equal(C.propCanvases[0].width,0);assert.equal(vm.runInContext('propBuildings[0].cityPropsC',C),null);
+assert.equal(vm.runInContext('roofPropCache.snapshot().bytes',C),16*1024**2);
+vm.runInContext('roofPropCache.get(propBuildings[2]);var extra={cityPropsC:{width:1024,height:1024}};roofPropCache.set(extra,extra.cityPropsC)',C);
+assert.equal(C.propCanvases[3].width,0);assert.equal(C.propCanvases[2].width,1024,'recent props were evicted');
+vm.runInContext('propBuildings[2].dropRoof()',C);assert.equal(C.propCanvases[2].width,0,'dropping a roof retained its props');
+assert.equal(vm.runInContext('propBuildings[2].cityPropsC',C),null);
+vm.runInContext('roofPropCache.clear()',C);assert.equal(vm.runInContext('roofPropCache.snapshot().bytes',C),0);
+console.log('PASS canvas cache: byte/count LRU, explicit removal, roof-prop budget/ownership, floors, retired maps, lighting/facade/roof release and world-state isolation');

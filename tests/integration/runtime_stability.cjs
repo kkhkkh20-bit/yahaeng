@@ -4,7 +4,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),path=req
 const root=path.resolve(__dirname,'../..'),read=p=>fs.readFileSync(path.join(root,'src/js',p),'utf8');
 let rect=[0,0,4095,4095],bakes=0;
 const C=vm.createContext({console,Set,Map,WeakMap,Math,window:{matchMedia:()=>({matches:true})},matchMedia:()=>({matches:true}),document:{getElementById:()=>({getContext:()=>({})}),createElement:()=>({getContext:()=>({})})},viewRect:m=>[rect[0]-(m-60),rect[1]-(m-60),rect[2]+2*(m-60),rect[3]+2*(m-60)]});
-vm.runInContext(read('runtime/canvas_cache.js'),C);let s=read('render/map_cache.js');vm.runInContext(s.slice(0,s.indexOf('// 하수도 · 환풍구')),C);
+vm.runInContext(read('runtime/render_demand.js'),C);vm.runInContext(read('runtime/canvas_cache.js'),C);let s=read('render/map_cache.js');vm.runInContext(s.slice(0,s.indexOf('// 하수도 · 환풍구')),C);
 C.bake=()=>{bakes++;return{width:1024,height:1024}};
 vm.runInContext('var B=lazyBig(12288,12288,bake);var fill=()=>{for(const k of bigViewTiles(B))B.get(k);};fill();',C);
 assert.equal(bakes,16);for(let i=0;i<90;i++)vm.runInContext('fill();prefetchBig(B)',C);

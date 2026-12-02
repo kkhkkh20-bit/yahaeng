@@ -95,7 +95,7 @@ function deckSpawnZ(x, y) {
 
 // ---------------- 그리기
 // 난간: 구매 팩 운하 다리의 흰 난간 보(16px 마디)를 이어 붙이고, 5칸마다 등기둥. 가로 고가는 90도 돌린다
-const deckArt = A.cityDeck, deckAtlas = deckArt ? Object.assign(new Image(), { src: deckArt.src }) : null;
+const deckArt = A.cityDeck, deckAtlas = deckArt ? Object.assign(createRenderImage(), { src: deckArt.src }) : null;
 function deckBeam(u0, u1, c, h) {
   const f = deckArt?.frames?.beam?.rect, L = deckArt?.frames?.lanternW?.rect;
   if (!f || !deckAtlas.complete || !deckAtlas.naturalWidth) { ctx.fillStyle = '#b9bec4'; if (h) ctx.fillRect(u0, c - 5, u1 - u0, 10); else ctx.fillRect(c - 5, u0, 10, u1 - u0); return; }

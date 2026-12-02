@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- 자유 모드 편의점 실내 그림 (구매한 GuttyKreum Corner Store 팩에서 글자 없는 조각만)
 // 편의점·마트 층의 진열대·음료 냉장고·화분을 팩 그림으로 그린다 (32px 원본 · 1.5배 = 한 칸 48px). 그림이 없으면 원래 그림 그대로.
-const cornerStoreArt = A.cornerStore || null, cornerStoreAtlas = new Image(); let cornerStoreDirty = false;
+const cornerStoreArt = A.cornerStore || null, cornerStoreAtlas = createRenderImage(); let cornerStoreDirty = false;
 cornerStoreAtlas.onload = () => { cornerStoreDirty = true; }; if (cornerStoreArt?.src) cornerStoreAtlas.src = cornerStoreArt.src;
 const cornerStoreReady = () => !!cornerStoreArt && cornerStoreAtlas.complete && cornerStoreAtlas.naturalWidth > 0;
 function refreshCornerStore() { if (!cornerStoreDirty || !S || typeof mapC === 'undefined' || !mapC) return; const layer = CUR_F; try { setLayer(0); requestMapRebuild(); invalidateFloorCanvases(); cornerStoreDirty = false; } finally { setLayer(layer); } }

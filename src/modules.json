@@ -38,6 +38,10 @@
       "group": "roof_links"
     },
     {
+      "path": "runtime/render_demand.js",
+      "group": "runtime"
+    },
+    {
       "path": "runtime/sprite_sources.js",
       "group": "runtime"
     },

@@ -1,0 +1,72 @@
+{
+  "base": "http://127.0.0.1:42181/public/",
+  "files": {
+    "index.html": "c1116a8202295f91bc6f7cd0ee377b5e022cd774a190eb99cfd0cb6d65099035",
+    "version.json": "a158ade75115b2a361bbbc3d04cfd022df3500085e5c69bee0fbacf4df48f588",
+    "assets/db3336a7657060e0da2f.js": "db3336a7657060e0da2f2bffd4d05783b2f3dc5dc9b50d5c940cd04682bca5ed",
+    "assets/29532ab01280cb2abd25.js": "29532ab01280cb2abd253cf180104356f10beaa7157b3f6a4d810d03af5a10ee",
+    "assets/036013c8b6159cbcc672.js": "036013c8b6159cbcc672a1f809e6e8d2bef5d691ab31f70f63569641a7bf369f",
+    "assets/508c79b336731eab1cb0.js": "508c79b336731eab1cb078200cfbab1c7ffd14a472547dcc70369c10a3315084",
+    "assets/a337b747256c483a23b9.js": "a337b747256c483a23b9dfcd9b9d98398680836204d6172ab5818f0f6783130e",
+    "assets/14825e98663901bf0244.js": "14825e98663901bf02440348a0346f76469c53cd6df55b627ebd71195827a07d",
+    "assets/3ee657a0eec6624f934e.js": "3ee657a0eec6624f934ef3158ba2608cf66373a309509d5f0a8b55f8fae8dead",
+    "assets/99d892afdef628f8b5bd.js": "99d892afdef628f8b5bd51158ba548b90f70cbc1c15db5cc1ad84036874833cf",
+    "assets/4dd2fbad2e97a742b6bc.ttf": "4dd2fbad2e97a742b6bceba3e6f7e05f108ea9c8b6e6faf667191e86fc168c43",
+    "assets/15a13a3d5355b9f8e4a6.woff2": "15a13a3d5355b9f8e4a6e9850cfc8e4b0fe290d526ca7a30e33ca6f7596fa615",
+    "assets/916795a33a33051cbce1.woff2": "916795a33a33051cbce16fde7938af0a698eb0cb7041faee31e06f06940a5240"
+  },
+  "browsers": [
+    {
+      "mobile": false,
+      "before": [
+        120,
+        504
+      ],
+      "after": [
+        184.86349630913355,
+        505.540575
+      ],
+      "version": "v271",
+      "stage": "tB",
+      "errors": [],
+      "threeDRequests": false,
+      "objectivePauseAndResume": true,
+      "customUIFont": {
+        "fonts": [
+          {
+            "familyName": "IBM Plex Sans KR SemiBold",
+            "postScriptName": "IBMPlexSansKR-SemiBold",
+            "isCustomFont": true,
+            "glyphCount": 5
+          }
+        ]
+      }
+    },
+    {
+      "mobile": true,
+      "before": [
+        120,
+        504
+      ],
+      "after": [
+        188.27665615456246,
+        505.540575
+      ],
+      "version": "v271",
+      "stage": "tB",
+      "errors": [],
+      "threeDRequests": false,
+      "objectivePauseAndResume": true,
+      "customUIFont": {
+        "fonts": [
+          {
+            "familyName": "IBM Plex Sans KR SemiBold",
+            "postScriptName": "IBMPlexSansKR-SemiBold",
+            "isCustomFont": true,
+            "glyphCount": 5
+          }
+        ]
+      }
+    }
+  ]
+}

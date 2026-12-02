@@ -1,5 +1,5 @@
 // Paid, original pixel details. This module only dresses the optional playable study.
-const studyArt=A.cityStudy,studyAtlas=new Image();
+const studyArt=A.cityStudy,studyAtlas=createRenderImage();
 studyAtlas.onload=()=>{freeCityDirty=true;studyWindowTiles.clear();};
 if(studyArt)studyAtlas.src=studyArt.src;
 function studyReady(){return !!studyArt&&studyAtlas.complete&&studyAtlas.naturalWidth>0;}
@@ -41,7 +41,7 @@ function studyWall(c,b,x,y,w,h){
  if(pier)for(const px of [x,x+w-8])c.drawImage(freeCityAtlas,...pier,px,y,8,h);
  return true;
 }
-const cityVehicleArt=A.cityVehicles,cityVehicleAtlas=new Image();
+const cityVehicleArt=A.cityVehicles,cityVehicleAtlas=createRenderImage();
 if(cityVehicleArt)cityVehicleAtlas.src=cityVehicleArt.src;
 function drawAssetCar(v){
  if(!cityVehicleArt||!cityVehicleAtlas.complete||!cityVehicleAtlas.naturalWidth)return false;
@@ -52,13 +52,13 @@ function drawAssetCar(v){
  ctx.drawImage(cityVehicleAtlas,...r,-f.anchor[0]*scale,-f.anchor[1]*scale,r[2]*scale,r[3]*scale);
  ctx.restore();return true;
 }
-const citySignArt=A.citySigns,citySignAtlas=new Image();
+const citySignArt=A.citySigns,citySignAtlas=createRenderImage();
 if(citySignArt)citySignAtlas.src=citySignArt.src;
-const citySignArt2=A.citySigns2,citySignAtlas2=new Image();  // 큰 도시 가게 간판 (Galmuri 글씨)
+const citySignArt2=A.citySigns2,citySignAtlas2=createRenderImage();  // 큰 도시 가게 간판 (Galmuri 글씨)
 if(citySignArt2)citySignAtlas2.src=citySignArt2.src;
 // 대형 광고판 (tools/import_city_billboards.py): 건물 정면에 거는 판(face)과 옥상에 세우는 판(roof).
 // spec.boards = [{image, mode:'face'|'roof', x, fl}] · x = 건물 왼쪽에서 칸 · fl = 정면 판의 아래 끝이 걸리는 층
-const cityBoardArt=A.cityBoards,cityBoardAtlas=new Image();
+const cityBoardArt=A.cityBoards,cityBoardAtlas=createRenderImage();
 if(cityBoardArt)cityBoardAtlas.src=cityBoardArt.src;
 function boardRect(b,d){
  const f=cityBoardArt?.frames[d.image]?.rect;if(!f)return null;

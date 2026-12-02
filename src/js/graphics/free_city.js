@@ -1,7 +1,7 @@
 // Purchased Dotonbori exteriors, with the official free-city set as a load fallback.
 // Shared across every stage; 2D pixels and the existing 48px collision grid.
 let freeCityArt=A.dotonbori||A.freeCity||null;
-const freeCityAtlas=new Image(),freeCityPatterns={};
+const freeCityAtlas=createRenderImage(),freeCityPatterns={};
 let freeCityDirty=false;
 freeCityAtlas.onload=()=>{freeCityDirty=true;};
 freeCityAtlas.onerror=()=>{if(freeCityArt===A.dotonbori&&A.freeCity){freeCityArt=A.freeCity;for(const k in freeCityPatterns)delete freeCityPatterns[k];freeCityAtlas.src=freeCityArt.src;}};
@@ -128,12 +128,14 @@ function cityBoundaryWall(c,tx,ty){
 }
 function refreshFreeCity(){
  if(!freeCityDirty||!S||!mapC)return;freeCityDirty=false;if(!STAGE.freeCityPilot&&!STAGE.freeCityExteriors)return;
- const layer=CUR_F;try{setLayer(0);requestMapRebuild();invalidateFloorCanvases();miniBase=null;BLD.forEach((b,i)=>{if(freeCityBuilding(b)){if(b.dropRoof)b.dropRoof();else b.roofC=buildRoofCanvas(b,i);releaseCanvas(b.cityPropsC);b.cityPropsC=null;}}); /* 큰 도시는 지붕을 버려 두면 다음에 보일 때 새 그림으로 굽는다 */}finally{setLayer(layer);}
+ const layer=CUR_F;try{setLayer(0);requestMapRebuild();invalidateFloorCanvases();miniBase=null;BLD.forEach((b,i)=>{if(freeCityBuilding(b)){if(b.dropRoof)b.dropRoof();else b.roofC=buildRoofCanvas(b,i);dropCityRoofProps(b);}}); /* 큰 도시는 지붕을 버려 두면 다음에 보일 때 새 그림으로 굽는다 */}finally{setLayer(layer);}
 }
 function drawCityRoofProps(b){
  if(!freeCityBuilding(b)||!freeCityReady()||!b.kitProps?.length)return;
- if(!b.cityPropsC){
-  const c=b.cityPropsC=document.createElement('canvas');c.width=(b.x1-b.x0+1)*TILE;c.height=b.roofC.rh;const q=c.getContext('2d');q.imageSmoothingEnabled=false;q.translate(-b.x0*TILE,-b.y0*TILE);
+ let c=roofPropCache.get(b);
+ if(!c){
+  dropCityRoofProps(b);
+  c=document.createElement('canvas');c.width=(b.x1-b.x0+1)*TILE;c.height=b.roofC.rh;const q=c.getContext('2d');q.imageSmoothingEnabled=false;q.translate(-b.x0*TILE,-b.y0*TILE);
   for(const p of b.kitProps){
    const x=(p.x||0)*TILE,y=(p.y||0)*TILE;
    if(p.t==='sh'){
@@ -148,8 +150,9 @@ function drawCityRoofProps(b){
    else if(p.t==='plant'){for(let k=0;k<4;k++)freeCityDraw(q,'roofPlanter',x+k*TILE+8,y+8,2);}
    else if(p.t==='solar'){q.fillStyle='#213243';q.fillRect(x,y,3*TILE,2*TILE);q.strokeStyle='#5b7481';q.lineWidth=2;for(let k=0;k<=3;k++)q.strokeRect(x+k*TILE,y,TILE,2*TILE);q.beginPath();q.moveTo(x,y+TILE);q.lineTo(x+3*TILE,y+TILE);q.stroke();}
   }
+  b.cityPropsC=c;roofPropCache.set(b,c);
  }
- ctx.drawImage(b.cityPropsC,b.x0*TILE,b.y0*TILE);
+ ctx.drawImage(c,b.x0*TILE,b.y0*TILE);
 }
 const cityWindowImages={};
 function cityWindowImage(name,w,lit){

@@ -1,6 +1,6 @@
 // Owned Office Interior variants at one native pixel scale. This module dresses
 // existing furniture/wall cells only; it creates no objects, colliders or goals.
-const purchasedPropsArt=A.purchasedProps||null,purchasedPropsAtlas=new Image();
+const purchasedPropsArt=A.purchasedProps||null,purchasedPropsAtlas=createRenderImage();
 let purchasedPropsDirty=false;
 purchasedPropsAtlas.onload=()=>{purchasedPropsDirty=true;};
 if(purchasedPropsArt?.src)purchasedPropsAtlas.src=purchasedPropsArt.src;

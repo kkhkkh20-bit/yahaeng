@@ -1,5 +1,5 @@
 // Shared, grounded 2D furniture. One atlas avoids a request and GPU texture per prop.
-const propArt=window.__PROP_ART__||{frames:{}},propAtlas=new Image();
+const propArt=window.__PROP_ART__||{frames:{}},propAtlas=createRenderImage();
 let propArtDirty=false;
 propAtlas.onload=()=>{propArtDirty=true;if(S)invalidateFloorCanvases();};
 if(propArt.src)propAtlas.src=propArt.src;

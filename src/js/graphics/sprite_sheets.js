@@ -22,7 +22,7 @@ const PR_PAL = {
 for (const key of ['samB','samR','hunter']) PR_PAL[key] = [...PR_PAL[key].slice(0,2), ...PR_PAL.sam.slice(2)];
 if (PR && PR.looks) for (let i = 10; i < 20; i++) if (!PR.looks['civ' + i] && PR.looks['civ' + (i - 10)]) PR.looks['civ' + i] = PR.looks['civ' + (i - 10)];   // 자유 모드 새 옷 색(civ10~19)도 같은 체형 실루엣을 쓴다
 PR_PAL.agent=['#e6b38a','#252b39','#2e425f','#252c3b','#171c25','#a1495c'];
-const prImg = PR ? new Image() : null, prVar = {};
+const prImg = PR ? createRenderImage() : null, prVar = {};
 // 시트는 한 장이 가로 9536px(149칸)이라 옷마다 통째로 칠해 두면 한 장에 20MB, 판 하나에 수백 MB가 된다 (휴대폰이 버벅이고 해상도가 떨어지던 원인).
 // 16칸(1024px)짜리 조각으로 나눠, 실제로 그리는 동작이 든 조각만 칠한다. 조각은 휴대폰 그래픽 칩이 다루기 쉬운 크기이기도 하다
 const PR_CH = 16;
@@ -32,7 +32,7 @@ const prClothShade=(s,cls)=>cls<2?s:Math.max(.2,Math.min(1.2,Math.round(s*5)/5))
 let prBase = null;  // { img, w, h, parts: [조각별 분류 캐시] }
 if (PR) { prImg.onload = () => { prBase = { img: prImg, w: prImg.width, h: prImg.height, parts: [] }; }; prImg.src = PR.src; }
 // 주민 체형 변형 시트 (치마·긴 머리·코트·가방·헬멧·덩치·노인): 'civ3@fLong' = 팔레트 civ3 + 체형 fLong
-const spriteSources = createSpriteSources(PR?.bodies);
+const spriteSources = createSpriteSources(PR?.bodies,createRenderImage);
 const prBodies = spriteSources.loaded, prBodyLoads = spriteSources.pending;
 const prLoadBody = bn => spriteSources.load(bn);
 // The heroine is needed for the first lesson. NPC sources belong to the active

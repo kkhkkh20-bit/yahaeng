@@ -1,6 +1,6 @@
 // Offline-authored cloth and stationery, shared by loose props and desk loot.
 const fieldArt={};
-for(const[key,a]of Object.entries(window.__FIELD_ART__||{}))fieldArt[key]={...a,img:Object.assign(new Image(),{src:a.src})};
+for(const[key,a]of Object.entries(window.__FIELD_ART__||{}))fieldArt[key]={...a,img:Object.assign(createRenderImage(),{src:a.src})};
 function drawFieldItem(x,key,px,py,scale=1){
  if(drawPurchasedPaper(x,key,px,py,scale))return true;
  const a=fieldArt[key];if(!a?.img.complete||!a.img.naturalWidth)return false;

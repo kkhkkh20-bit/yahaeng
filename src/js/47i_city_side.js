@@ -9,7 +9,7 @@ const SIDE = {
   amb: { name: '구급 출동', vtype: 'ambulance', who: '환자', call: ['살려 주세요...', '구급차...!', '피가... 멈추질 않아요'], board: ['병원... 병원으로...', '으윽...'] },
   bus: { name: '버스 운행', vtype: 'bus', who: '승객' },
   cop: { name: '자경단 출동', vtype: 'police', who: '도주 차량' } };
-const garageArt = A.cityGarage, garageAtlas = garageArt ? Object.assign(new Image(), { src: garageArt.src }) : null;
+const garageArt = A.cityGarage, garageAtlas = garageArt ? Object.assign(createRenderImage(), { src: garageArt.src }) : null;
 const GARAGE_CAP = 2;
 // ---------- 공통: 부업 시작·끝, [행동]
 function sideAction() {
