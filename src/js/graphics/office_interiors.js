@@ -94,6 +94,12 @@ function officeFurnBounds(f){
 }
 function drawOfficeFurn(c,f,shadow){
  if(!officeReady())return false;
+ const floor=f.t==='dance'&&STAGE.officeArt?.danceFloor;
+ if(floor&&officeFrame(floor)){
+  c.save();c.beginPath();c.rect(f.x*TILE,f.y*TILE,f.w*TILE,f.h*TILE);c.clip();
+  for(let y=0;y<f.h;y++)for(let x=0;x<f.w;x++)officeBlit(c,floor,(f.x+x)*TILE,(f.y+y)*TILE,TILE,TILE);
+  c.restore();return true;
+ }
  const b=officeFurnBounds(f);if(!b)return false;
  c.save();if(shadow){c.fillStyle='#09121a33';c.beginPath();c.ellipse((f.x+f.w/2)*TILE+3,(f.y+f.h)*TILE-5,f.w*TILE*.42,7,0,0,TAU);c.fill();}
  if(f.t==='sofa'||f.t==='sofaV'){

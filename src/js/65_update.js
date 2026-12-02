@@ -124,8 +124,10 @@ function touchPlayFrame(){
   const key=W+'|'+H+'|'+STAGE_I+'|'+controls.map(e=>e.id).join(',')+'|'+($('stealth')?.offsetHeight||0);
   if(touchFrameCache?.key===key){touchFrameCache.at=now;touchFrameCache.viewport=viewport;return touchFrameCache;}
   const tops=controls.map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.top>H*.25&&r.left<W/2+26&&r.right>W/2-26).map(r=>r.top);
-  const lower=Math.min(H-24,...tops)-64,preferred=H*(STAGE.agentStudy&&H>W*1.3?.46:H>W*1.3?.60:.56);
+  const lower=Math.min(H-24,...tops)-64;
   const upper=Math.min(H*.44,Math.max(110,($('stealth')?.getBoundingClientRect().bottom||120)+44));
+  // Put the actor inside the readable area between status and thumb controls.
+  const preferred=H>W*1.3?upper+(Math.max(upper,lower-8)-upper)*.52:H*.56;
   return touchFrameCache={key,at:now,viewport,y:clamp(preferred,Math.min(upper,lower-8),Math.max(80,lower-8)),bottom:Math.min(...tops,H-24)};
 }
 function moveCamera(dt) {
@@ -141,7 +143,10 @@ function moveCamera(dt) {
     cam.x += (MW * TILE / 2 - cam.x) * k; cam.y += (MH * TILE / 2 + 40 / SCALE - cam.y) * k; return; }
   if (S.tacCam) S.tacCam = null;
   if (isTouch) {
-    const cv = S.player.car, sc = S.scope && STAGE.cityLife ? scopeLead() : null, lx = cv ? Math.cos(cv.a) * cv.v * 0.5 : sc ? sc.x : 0, ly = cv ? Math.sin(cv.a) * cv.v * 0.5 : sc ? sc.y : 0;  // 운전: 달리는 앞쪽 · 저격 조준경: 겨누는 쪽
+    const P=S.player,cv=P.car,sc=S.scope&&STAGE.cityLife?scopeLead():null;
+    const lead=S.touchLead||(S.touchLead={x:0,y:0}),ahead=P.moving&&!S.over&&!P.trav&&!P.hide?1:0,lk=1-Math.exp(-dt*3);
+    lead.x+=(Math.cos(P.a)*54*ahead-lead.x)*lk;lead.y+=(Math.sin(P.a)*42*ahead-lead.y)*lk;
+    const lx=cv?Math.cos(cv.a)*cv.v*.5:sc?sc.x:lead.x,ly=cv?Math.sin(cv.a)*cv.v*.5:sc?sc.y:lead.y;  // 운전: 달리는 앞쪽 · 저격 조준경: 겨누는 쪽
     const ex = STAGE.cityLife ? 0 : 1;  // 큰 도시: 지도 밖(채움 그림)이 화면에 안 들어오게 끝에서 멈춘다
     const tx = clamp(S.player.x + lx, Math.min(vw / 2 - 40 * ex / SCALE, MW * TILE / 2), Math.max(MW * TILE - vw / 2 + 140 * ex / SCALE, MW * TILE / 2));
     // 기본 앞보기를 유지하되 실제 조작부 위에 캐릭터와 근접 안내가 들어오게 한다.

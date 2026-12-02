@@ -117,3 +117,17 @@
 #help details[open].rulesbox>summary::before{transform:rotate(90deg)}
 /* Match the actual action typography where older component rules set a weight. */
 #skillScreen .back,#skillScreen #btnSkillRewards,#skillScreen #btnSkillReset,#skillScreen .skill-detail-actions button:not(:disabled):not(.skill-equip),#help .panel button,#brief .br-tools button,#brief #btnBrGo,#pause .pz-big,#end .endacts button,#caseBoard .case-board-head button{font-weight:600}
+
+/* Keep node art, state and price separate even in the fitted tree. */
+#skillScreen .skill-node .skill-label{color:#d5deda}
+#skillScreen .skill-tree.fit-compact .skill-node .skill-label{font-size:13px;line-height:1.4}
+#skillScreen .skill-node .skill-state-mark{top:-7px;right:-9px;width:16px;height:16px;border-width:1px}
+#skillScreen .skill-node .skill-state-mark svg{width:10px;height:10px}
+#skillScreen .skill-tree.fit-compact .skill-node button{margin-bottom:20px}
+#skillScreen .skill-node .skill-cost{line-height:1.2;padding:2px 4px;border-width:1px}
+#skillScreen .skill-links path.locked{stroke:#72858e;stroke-dasharray:4 4}
+#caseBoard .case-node.unknown[aria-pressed=true] .case-face{color:#34434c;opacity:1}
+#caseBoard .case-node.unknown[aria-pressed=true] .case-face svg{color:#34434c}
+@media(max-width:699px){#skillScreen .skill-node .skill-label{font-size:13px}}
+
+#skillScreen .skill-tree.fit-compact .skill-node .skill-cost{font-size:11px;min-width:28px}
