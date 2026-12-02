@@ -3,6 +3,7 @@ const LEARNING_ROUTE=['tB','p0','e2','m2','m4','m6','m7','m5','n1'];
 const OPTIONAL_LESSON_NEXT={t0:'p0',tC:'e2',tL:'tR',tR:'m4'};
 const learningComplete=st=>stageCleared(st)||['e4','e5'].includes(st.id)&&mainContracts().some(s=>stageCleared(s)||storedCP(s.id)?.g?.nodes?.length)||st.id==='tB'&&STAGES.some(s=>s.id!=='tB'&&(introductoryContract(s)||mainContract(s)||s.tutorial)&&stageCleared(s))||introductoryContract(st)&&mainContracts().some(stageCleared);
 function episodeNumber(st=STAGE){const i=LEARNING_ROUTE.indexOf(st.id);return i<0?'':String(i+1).padStart(2,'0');}
+function episodeLabel(st=STAGE){const n=episodeNumber(st);return n?'에피소드 '+n:'의뢰 '+contractNumber(st);}
 function learningStageIndex(id){return STAGES.findIndex(s=>s.id===id&&demoOk(s));}
 function recommendedStage(){
   for(const id of LEARNING_ROUTE){const i=learningStageIndex(id);if(i>=0&&!learningComplete(STAGES[i]))return i;}

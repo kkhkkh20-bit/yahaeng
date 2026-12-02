@@ -73,7 +73,7 @@ function renderCaseBoard(){
    const b=caseElement('button','case-node'+(n.eliminated?' eliminated':'')+(!n.level?' unknown':''));b.type='button';b.dataset.caseNode=n.id;
    const face=caseElement('span','case-face');
    if(n.level>=2){const cv=caseElement('canvas');cv.width=cv.height=76;cv.setAttribute('aria-hidden','true');face.append(cv);drawFace(cv,{key:n.profile.key,col:'#c2cbd2'});}else face.insertAdjacentHTML('beforeend',uiSigil('unknown'));
-   const copy=caseElement('span','case-node-copy');copy.append(caseElement('strong','',n.level>=2?n.profile.name:n.level?n.alias:'신원 미상'),caseElement('small','',caseStatus(n)));b.append(face,copy);row.append(b);
+   const copy=caseElement('span','case-node-copy');copy.append(caseElement('strong','',n.level>=2?n.profile.name:n.level?n.alias:'신원 미상'),caseElement('small','',n.level?caseStatus(n):'단서 미확보'));b.append(face,copy);row.append(b);
   }group.append(row);hierarchy.append(group);
  }
  const selected=nodes.find(n=>n.id===caseSelected&&(n.tier<4||n.level))||nodes.find(n=>n.stage===STAGE.id&&running)||nodes.filter(n=>n.level&&!n.eliminated).at(-1)||nodes[0];

@@ -159,7 +159,7 @@ function showBrief(go) {
   $('brStory').hidden=!STAGE.story; $('brStory').textContent=STAGE.story?.before||'';
   for(const cv of $('briefInfo').querySelectorAll('.br-cast canvas'))cv.parentElement.hidden=!!(STAGE.story?.solo&&cv.dataset.speaker!=='hero');
   $('brMapTitle').innerHTML=uiSigil('map')+'<span>현장 지도</span>';
-  $('brName').textContent = STAGE.name; $('brSub').textContent = STAGE.sub || '';
+  $('brName').textContent = STAGE.name; $('brSub').textContent = episodeNumber()?episodeLabel():STAGE.sub||'';
   el.querySelector('.br-scroll').scrollTop = 0;
   if($('briefInfo').open)$('briefInfo').close();
   const mp = $('brMap'); mp.innerHTML = ''; const cv = stageMap(Math.min(640, Math.round(mp.clientWidth || 340) * 2), 'brief'); cv.style.width = '100%';mp.closest('.br-mapcol').style.setProperty('--brief-map-ratio',cv.width+'/'+cv.height);mp.appendChild(cv);

@@ -287,8 +287,11 @@ function drawContracts() {
 function drawWanted() {
   const el = $('wantBox'), ab = $('alertBox'); if (!el) return;
   if (!STAGE.city || !S) { el.hidden = true; if (ab) ab.hidden = false; return; }
-  if (ab) ab.hidden = true; el.hidden = false;
-  const n = S.wanted || 0, html = '<small class="clab">수배</small>' + '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i>';
+  if (ab) ab.hidden = true;
+  const n=clamp(Math.floor(S.wanted||0),0,5);
+  el.hidden=!n;el.setAttribute('aria-label',n?'수배 '+n+'단계':'수배 없음');
+  // Inactive red stars looked like a five-star warrant. Only active stars exist.
+  const html=n?'<small class="clab">수배</small><span aria-hidden="true">'+'★'.repeat(n)+'</span>':'';
   if (el._h !== html) { el.innerHTML = html; el._h = html; el.dataset.on = n ? '1' : '0'; }
   el.style.opacity = n ? String(1 - Math.min(0.45, S.wantLost / (10 + n * 3) * 0.5)) : '1';
 }

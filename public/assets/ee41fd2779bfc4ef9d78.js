@@ -2674,6 +2674,52 @@ TARGET_CAST.district.personality.cues[0]=['ledger','인계 차량 목적지는 �
 TARGET_CAST.crow.personality.cues[0]=['phone','새벽 차 도착하면 명단부터 보내. 나머지 정산은 내가 맡을게.'];
 TARGET_CAST.chair.personality.cues[0]=['drink','증인 보호 사업에 함께해 주셔서 고마워요. 다들 한 잔 하시죠.'];
 
+// Purchased floor modules and existing furniture give each workplace a clear
+// composition. Footprints, doors, patrols and interaction objects stay intact.
+{
+ const club=campaignStage('m2').officeArt;
+ club.danceFloor='floorWine';
+ club.floorZones=[...(club.floorZones||[]),
+  {b:1,fl:1,x0:23,y0:5,x1:35,y1:11,art:'floorWine'},
+  {b:0,fl:0,x0:3,y0:5,x1:11,y1:8,art:'floorCarpet'}
+ ];
+ club.furniture=[...(club.furniture||[]),
+  ...[[24,7],[27,7],[30,7],[24,10],[27,10]].map(([x,y])=>({x,y,t:'desk2',fl:1,art:'tableGlass'})),
+  {x:30,y:10,t:'desk2',fl:1,art:'deskLaptop'}
+ ];
+ club.decor.push({b:1,fl:0,u:.76,art:'displayGlass',w:42});
+ const holding=campaignStage('m6').officeArt;
+ holding.floorZones=[...(holding.floorZones||[]),
+  {b:0,fl:0,x0:9,y0:4,x1:10,y1:11,art:'floorIvory'},
+  {b:0,fl:1,x0:4,y0:4,x1:18,y1:4,art:'floorIvory'},
+  {b:1,fl:0,x0:25,y0:4,x1:36,y1:8,art:'floorSlate'}
+ ];
+ holding.furniture=[...(holding.furniture||[]),
+  ...[[5,6],[11,6],[8,9]].map(([x,y])=>({x,y,t:'desk2',fl:1,art:'deskFiles'}))
+ ];
+ const freight=campaignStage('m7').officeArt;
+ freight.floorZones=[...(freight.floorZones||[]),
+  {b:0,fl:0,x0:18,y0:5,x1:22,y1:7,art:'floorIvory'},
+  {b:0,fl:0,x0:17,y0:11,x1:34,y1:11,art:'floorTile'},
+  {b:1,fl:1,x0:26,y0:15,x1:34,y1:19,art:'floorCarpet'}
+ ];
+ freight.decor.push({b:0,fl:0,u:.76,art:'graph',w:42});
+}
+{
+ // Smaller jobs keep their own arrival/reading areas, rather than borrowing
+ // the club or prison composition. These are tile materials, never blockers.
+ const zones={
+  tB:[{b:1,fl:0,x0:15,y0:4,x1:23,y1:7,art:'floorTile'},{b:1,fl:1,x0:15,y0:4,x1:18,y1:12,art:'floorCarpet'}],
+  p0:[{b:0,fl:0,x0:19,y0:13,x1:29,y1:14,art:'floorTile'},{b:0,fl:1,x0:19,y0:4,x1:23,y1:14,art:'floorCarpet'}],
+  e2:[{b:1,fl:0,x0:19,y0:12,x1:30,y1:14,art:'floorTile'},{b:1,fl:1,x0:19,y0:5,x1:22,y1:14,art:'floorCarpet'},{b:1,fl:2,x0:25,y0:5,x1:30,y1:14,art:'floorParquet'}],
+  m4:[{b:2,fl:0,x0:23,y0:3,x1:31,y1:9,art:'floorIvory'},{b:3,fl:1,x0:35,y0:6,x1:40,y1:9,art:'floorOak'}],
+  m5:[{b:0,fl:0,x0:18,y0:3,x1:21,y1:9,art:'floorTile'},{b:0,fl:1,x0:13,y0:3,x1:16,y1:9,art:'floorSlate'}],
+  n1:[{b:0,fl:0,x0:19,y0:8,x1:23,y1:12,art:'floorOak'},{b:0,fl:1,x0:24,y0:8,x1:30,y1:12,art:'floorCarpet'}]
+ };
+ for(const[id,rows]of Object.entries(zones)){
+  const a=campaignStage(id).officeArt;a.floorZones=[...(a.floorZones||[]),...rows];
+ }
+}
 
 'use strict';
 (function () {
@@ -4393,6 +4439,12 @@ function officeFurnBounds(f){
 }
 function drawOfficeFurn(c,f,shadow){
  if(!officeReady())return false;
+ const floor=f.t==='dance'&&STAGE.officeArt?.danceFloor;
+ if(floor&&officeFrame(floor)){
+  c.save();c.beginPath();c.rect(f.x*TILE,f.y*TILE,f.w*TILE,f.h*TILE);c.clip();
+  for(let y=0;y<f.h;y++)for(let x=0;x<f.w;x++)officeBlit(c,floor,(f.x+x)*TILE,(f.y+y)*TILE,TILE,TILE);
+  c.restore();return true;
+ }
  const b=officeFurnBounds(f);if(!b)return false;
  c.save();if(shadow){c.fillStyle='#09121a33';c.beginPath();c.ellipse((f.x+f.w/2)*TILE+3,(f.y+f.h)*TILE-5,f.w*TILE*.42,7,0,0,TAU);c.fill();}
  if(f.t==='sofa'||f.t==='sofaV'){
@@ -6061,6 +6113,7 @@ const LEARNING_ROUTE=['tB','p0','e2','m2','m4','m6','m7','m5','n1'];
 const OPTIONAL_LESSON_NEXT={t0:'p0',tC:'e2',tL:'tR',tR:'m4'};
 const learningComplete=st=>stageCleared(st)||['e4','e5'].includes(st.id)&&mainContracts().some(s=>stageCleared(s)||storedCP(s.id)?.g?.nodes?.length)||st.id==='tB'&&STAGES.some(s=>s.id!=='tB'&&(introductoryContract(s)||mainContract(s)||s.tutorial)&&stageCleared(s))||introductoryContract(st)&&mainContracts().some(stageCleared);
 function episodeNumber(st=STAGE){const i=LEARNING_ROUTE.indexOf(st.id);return i<0?'':String(i+1).padStart(2,'0');}
+function episodeLabel(st=STAGE){const n=episodeNumber(st);return n?'에피소드 '+n:'의뢰 '+contractNumber(st);}
 function learningStageIndex(id){return STAGES.findIndex(s=>s.id===id&&demoOk(s));}
 function recommendedStage(){
   for(const id of LEARNING_ROUTE){const i=learningStageIndex(id);if(i>=0&&!learningComplete(STAGES[i]))return i;}
@@ -6181,7 +6234,7 @@ function renderCaseBoard(){
    const b=caseElement('button','case-node'+(n.eliminated?' eliminated':'')+(!n.level?' unknown':''));b.type='button';b.dataset.caseNode=n.id;
    const face=caseElement('span','case-face');
    if(n.level>=2){const cv=caseElement('canvas');cv.width=cv.height=76;cv.setAttribute('aria-hidden','true');face.append(cv);drawFace(cv,{key:n.profile.key,col:'#c2cbd2'});}else face.insertAdjacentHTML('beforeend',uiSigil('unknown'));
-   const copy=caseElement('span','case-node-copy');copy.append(caseElement('strong','',n.level>=2?n.profile.name:n.level?n.alias:'신원 미상'),caseElement('small','',caseStatus(n)));b.append(face,copy);row.append(b);
+   const copy=caseElement('span','case-node-copy');copy.append(caseElement('strong','',n.level>=2?n.profile.name:n.level?n.alias:'신원 미상'),caseElement('small','',n.level?caseStatus(n):'단서 미확보'));b.append(face,copy);row.append(b);
   }group.append(row);hierarchy.append(group);
  }
  const selected=nodes.find(n=>n.id===caseSelected&&(n.tier<4||n.level))||nodes.find(n=>n.stage===STAGE.id&&running)||nodes.filter(n=>n.level&&!n.eliminated).at(-1)||nodes[0];
@@ -12766,8 +12819,11 @@ function drawContracts() {
 function drawWanted() {
   const el = $('wantBox'), ab = $('alertBox'); if (!el) return;
   if (!STAGE.city || !S) { el.hidden = true; if (ab) ab.hidden = false; return; }
-  if (ab) ab.hidden = true; el.hidden = false;
-  const n = S.wanted || 0, html = '<small class="clab">수배</small>' + '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i>';
+  if (ab) ab.hidden = true;
+  const n=clamp(Math.floor(S.wanted||0),0,5);
+  el.hidden=!n;el.setAttribute('aria-label',n?'수배 '+n+'단계':'수배 없음');
+  // Inactive red stars looked like a five-star warrant. Only active stars exist.
+  const html=n?'<small class="clab">수배</small><span aria-hidden="true">'+'★'.repeat(n)+'</span>':'';
   if (el._h !== html) { el.innerHTML = html; el._h = html; el.dataset.on = n ? '1' : '0'; }
   el.style.opacity = n ? String(1 - Math.min(0.45, S.wantLost / (10 + n * 3) * 0.5)) : '1';
 }
@@ -21905,8 +21961,10 @@ function touchPlayFrame(){
   const key=W+'|'+H+'|'+STAGE_I+'|'+controls.map(e=>e.id).join(',')+'|'+($('stealth')?.offsetHeight||0);
   if(touchFrameCache?.key===key){touchFrameCache.at=now;touchFrameCache.viewport=viewport;return touchFrameCache;}
   const tops=controls.map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.top>H*.25&&r.left<W/2+26&&r.right>W/2-26).map(r=>r.top);
-  const lower=Math.min(H-24,...tops)-64,preferred=H*(STAGE.agentStudy&&H>W*1.3?.46:H>W*1.3?.60:.56);
+  const lower=Math.min(H-24,...tops)-64;
   const upper=Math.min(H*.44,Math.max(110,($('stealth')?.getBoundingClientRect().bottom||120)+44));
+  // Put the actor inside the readable area between status and thumb controls.
+  const preferred=H>W*1.3?upper+(Math.max(upper,lower-8)-upper)*.52:H*.56;
   return touchFrameCache={key,at:now,viewport,y:clamp(preferred,Math.min(upper,lower-8),Math.max(80,lower-8)),bottom:Math.min(...tops,H-24)};
 }
 function moveCamera(dt) {
@@ -21922,7 +21980,10 @@ function moveCamera(dt) {
     cam.x += (MW * TILE / 2 - cam.x) * k; cam.y += (MH * TILE / 2 + 40 / SCALE - cam.y) * k; return; }
   if (S.tacCam) S.tacCam = null;
   if (isTouch) {
-    const cv = S.player.car, sc = S.scope && STAGE.cityLife ? scopeLead() : null, lx = cv ? Math.cos(cv.a) * cv.v * 0.5 : sc ? sc.x : 0, ly = cv ? Math.sin(cv.a) * cv.v * 0.5 : sc ? sc.y : 0;  // 운전: 달리는 앞쪽 · 저격 조준경: 겨누는 쪽
+    const P=S.player,cv=P.car,sc=S.scope&&STAGE.cityLife?scopeLead():null;
+    const lead=S.touchLead||(S.touchLead={x:0,y:0}),ahead=P.moving&&!S.over&&!P.trav&&!P.hide?1:0,lk=1-Math.exp(-dt*3);
+    lead.x+=(Math.cos(P.a)*54*ahead-lead.x)*lk;lead.y+=(Math.sin(P.a)*42*ahead-lead.y)*lk;
+    const lx=cv?Math.cos(cv.a)*cv.v*.5:sc?sc.x:lead.x,ly=cv?Math.sin(cv.a)*cv.v*.5:sc?sc.y:lead.y;  // 운전: 달리는 앞쪽 · 저격 조준경: 겨누는 쪽
     const ex = STAGE.cityLife ? 0 : 1;  // 큰 도시: 지도 밖(채움 그림)이 화면에 안 들어오게 끝에서 멈춘다
     const tx = clamp(S.player.x + lx, Math.min(vw / 2 - 40 * ex / SCALE, MW * TILE / 2), Math.max(MW * TILE - vw / 2 + 140 * ex / SCALE, MW * TILE / 2));
     // 기본 앞보기를 유지하되 실제 조작부 위에 캐릭터와 근접 안내가 들어오게 한다.
@@ -25319,7 +25380,7 @@ function showBrief(go) {
   $('brStory').hidden=!STAGE.story; $('brStory').textContent=STAGE.story?.before||'';
   for(const cv of $('briefInfo').querySelectorAll('.br-cast canvas'))cv.parentElement.hidden=!!(STAGE.story?.solo&&cv.dataset.speaker!=='hero');
   $('brMapTitle').innerHTML=uiSigil('map')+'<span>현장 지도</span>';
-  $('brName').textContent = STAGE.name; $('brSub').textContent = STAGE.sub || '';
+  $('brName').textContent = STAGE.name; $('brSub').textContent = episodeNumber()?episodeLabel():STAGE.sub||'';
   el.querySelector('.br-scroll').scrollTop = 0;
   if($('briefInfo').open)$('briefInfo').close();
   const mp = $('brMap'); mp.innerHTML = ''; const cv = stageMap(Math.min(640, Math.round(mp.clientWidth || 340) * 2), 'brief'); cv.style.width = '100%';mp.closest('.br-mapcol').style.setProperty('--brief-map-ratio',cv.width+'/'+cv.height);mp.appendChild(cv);
@@ -26078,7 +26139,7 @@ function renderSkillRewards(){
  const pane=$('skillDetail');pane.replaceChildren();pane.scrollTop=0;pane.append(detailCloseButton());
  const head=document.createElement('div');head.className='skill-detail-head';head.innerHTML='<h3>미션 업적</h3><p class="skill-reward-note">첫 잠입 후 1P · 이후 의뢰 첫 완료마다 1P<br>별·추가 업적·재도전은 포인트를 지급하지 않는다.</p>';pane.append(head);
  for(const stage of mainContracts()){
-  const rows=skillRewardRows(stage).filter(r=>!r.retired||r.earned),section=document.createElement('section');section.className='skill-reward-mission';const earned=rows.filter(r=>r.earned).reduce((n,r)=>n+r.points,0);section.innerHTML='<h4>의뢰 '+contractNumber(stage)+' · '+stage.name.replace(/^의뢰 \d+ · /,'')+'</h4><p>'+earned+' / '+rows.reduce((n,r)=>n+r.points,0)+'P 획득</p><ul>'+rows.map(r=>'<li class="'+(r.earned?'earned':'')+'"><span>'+r.name+(r.signature?' <small>주요 업적</small>':'')+'</span><b>'+(r.earned?'완료 · ':'')+r.points+'P</b></li>').join('')+'</ul>';pane.append(section);
+  const rows=skillRewardRows(stage).filter(r=>!r.retired||r.earned),section=document.createElement('section');section.className='skill-reward-mission';const earned=rows.filter(r=>r.earned).reduce((n,r)=>n+r.points,0);section.innerHTML='<h4>'+episodeLabel(stage)+' · '+stage.name.replace(/^의뢰 \d+ · /,'')+'</h4><p>'+earned+' / '+rows.reduce((n,r)=>n+r.points,0)+'P 획득</p><ul>'+rows.map(r=>'<li class="'+(r.earned?'earned':'')+'"><span>'+r.name+(r.signature?' <small>주요 업적</small>':'')+'</span><b>'+(r.earned?'완료 · ':'')+r.points+'P</b></li>').join('')+'</ul>';pane.append(section);
  }
  const record=loadSkillTree(),foot=document.createElement('p');foot.className='skill-reward-note';foot.textContent='첫 잠입 보상 1P · 현재까지 미션 보상 '+missionSkillPoints()+'P'+(record.legacyPoints?' · 기존 습득 기술 보존 '+record.legacyPoints+'P':'')+' · 포인트를 모아 더 비싼 기술을 배울 수 있다.';pane.append(foot);
 }
@@ -26105,7 +26166,7 @@ function renderAssassinMenu(){
   for(const d of defs){
    const at=layout.positions[d.id],v=skillViewState(d),article=document.createElement('div');article.className='skill-node'+(v.known?' learned':v.canLearn&&v.parents&&(v.practice||v.points>=d.cost)?' available':'');article.dataset.node=d.id;article.dataset.state=v.known?'learned':v.canLearn&&v.parents&&(v.practice||v.points>=d.cost)?'available':!v.parents?'locked':'unavailable';article.style.gridRow=String(at.row);article.style.gridColumn=at.col+' / span 2';
    const b=document.createElement('button');b.type='button';b.dataset.select=d.id;b.setAttribute('aria-pressed','false');b.setAttribute('aria-controls','skillDetail');b.setAttribute('aria-label',d.name+' · '+(v.known?'배움':d.cost+'P'+(!v.parents?' · 선행 기술 필요':!v.canLearn?' · 출발 준비에서 습득':'')));b.title=d.name;
-   const mark=v.known?uiSigil('check'):!v.parents||!v.canLearn?skillLock:'';
+   const mark=v.known?uiSigil('check'):!v.parents?skillLock:'';
    b.innerHTML=skillSigil(d.id)+'<span class="skill-cost">'+(v.known?'배움':d.cost+'P')+'</span>'+(mark?'<span class="skill-state-mark" aria-hidden="true">'+mark+'</span>':'');b.onclick=()=>selectSkillNode(d.id);
    b.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const horizontal=e.key==='ArrowLeft'||e.key==='ArrowRight',sign=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1,candidates=defs.filter(x=>x.id!==d.id).map(x=>({d:x,dx:layout.positions[x.id].col-at.col,dy:layout.positions[x.id].row-at.row})).filter(x=>(horizontal?x.dx:x.dy)*sign>0).sort((a,b)=>horizontal?Math.abs(a.dy)*4+Math.abs(a.dx)-(Math.abs(b.dy)*4+Math.abs(b.dx)):Math.abs(a.dy)*3+Math.abs(a.dx)-(Math.abs(b.dy)*3+Math.abs(b.dx)));if(candidates[0])selectSkillNode(candidates[0].d.id,true);};
    const label=document.createElement('span');label.className='skill-label';label.textContent=d.name;article.append(b,label);graph.append(article);
@@ -26762,7 +26823,7 @@ $('btnNewCampaignConfirm').addEventListener('click',restartCampaign);
 $('newCampaignDialog').addEventListener('close',()=>{if(!running&&!$('intro').hidden)$('btnNewCampaign').focus({preventScroll:true});});
 function toggleMute() { muted = !muted; applyVol(); $('btnMute').textContent = muted ? '소리 켜기' : '소리 끄기';syncSettingValues(); }
 function setPause(v) { if (!running || !$('brief').hidden || !$('end').hidden) return; if(v){clearPlayerInput();closeEnvPicker();} paused = v; $('pause').hidden = !paused; if (!paused) { const h = $('help'); if (h.classList.contains('over')) { h.hidden = true; h.classList.remove('over'); } }
-  if (paused && S) { closeEnvPicker();const r=loadSkillTree(),points=skillBudget()-skillSpent(r);$('btnSkillsPause').textContent='기술 정보 보기'; $('pzSub').textContent = (STAGE.sub || '') + (STAGE.tutorial ? '' : ' · ' + STAGE.name);const retry=$('btnCheckpointPause');retry.hidden=!cpReady();if(!retry.hidden)retry.textContent='체크포인트부터 · '+mmss(CP.S.t)+(isTouch?'':' · F9');renderMissionGoals(); $('btnResume').focus({preventScroll:true}); } }
+  if (paused && S) { closeEnvPicker();const r=loadSkillTree(),points=skillBudget()-skillSpent(r);$('btnSkillsPause').textContent='기술 정보 보기'; $('pzSub').textContent = (episodeNumber()?episodeLabel():STAGE.sub||'') + (STAGE.tutorial ? '' : ' · ' + STAGE.name);const retry=$('btnCheckpointPause');retry.hidden=!cpReady();if(!retry.hidden)retry.textContent='체크포인트부터 · '+mmss(CP.S.t)+(isTouch?'':' · F9');renderMissionGoals(); $('btnResume').focus({preventScroll:true}); } }
 function togglePause() { setPause(!paused); }
 $('btnMute').addEventListener('click', toggleMute);
 { let drag = null; const cv = document.getElementById('game');  // 세로 전술 지도 끌어 옮기기

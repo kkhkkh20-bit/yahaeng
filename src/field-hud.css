@@ -346,3 +346,10 @@ body.episode-coda #dlg{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 body.guide-min #hud #stealth .sth-txt{display:none}
 body.guide-min #hud #stealth{padding:5px 6px}
 body.guide-min #episodeRadioAction{display:none}
+
+/* Compact live radio leaves room for the scene; mission inspection stays full. */
+body.touch #hud #episodeRadio[data-compact=true]{padding:7px 10px;border-left-width:2px;gap:0}
+body.touch #hud #episodeRadio[data-compact=true] #episodeRadioFace,
+body.touch #hud #episodeRadio[data-compact=true] .episode-radio-copy>b{display:none}
+body.touch #hud #episodeRadio[data-compact=true] p{margin:0;font-size:13px;line-height:1.45}
+#hud #wantBox[hidden]{display:none!important}
