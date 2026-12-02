@@ -7,7 +7,7 @@ async def main():
  rows=[]
  async with async_playwright()as p:
   b=await p.chromium.launch()
-  for name,w,h in [('desktop',1440,900),('mobile',390,844),('small',320,568),('landscape',844,390),('short',390,640)]:
+  for name,w,h in [('desktop',1440,900),('mobile',390,844),('small',320,568),('landscape',844,390),('short',390,640),('compact',568,320),('tiny',320,480)]:
    q=await b.new_page(viewport={'width':w,'height':h},has_touch=name!='desktop',is_mobile=name!='desktop');errors=[];q.on('pageerror',lambda e:errors.append(str(e)))
    await q.goto((R/'build/preview_city.html').as_uri());await q.wait_for_function('!!__game&&(!window.__boot||window.__boot.state.ready)');await q.evaluate('document.fonts.ready');await q.locator('.title-bg img').evaluate('(i)=>i.decode()')
    await q.screenshot(path=str(O/f'{name}-title.png'),full_page=True)

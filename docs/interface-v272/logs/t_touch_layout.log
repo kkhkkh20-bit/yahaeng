@@ -1,0 +1,7 @@
+PASS reference thumb layout 320 480
+PASS reference thumb layout 320 568
+PASS reference thumb layout 390 640
+PASS reference thumb layout 390 844
+PASS reference thumb layout 568 320
+PASS reference thumb layout 844 390
+PASS keyboard HUD has no touch controls

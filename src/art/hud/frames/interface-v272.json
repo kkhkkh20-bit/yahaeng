@@ -1,0 +1,13 @@
+{
+  "version": 272,
+  "authoring": "Original deterministic SVG source in tools/art/build_interface_frames.py",
+  "palette": {
+    "paper": "#eae2ce",
+    "ink": "#111c26",
+    "line": "#657883",
+    "alert": "#a77263"
+  },
+  "slicing": 12,
+  "includes": "Menu normal/hover/pressed/disabled, panels, six original circular node states, four touch states",
+  "fonts": "Separate live Korean UI text; no text in frames"
+}
