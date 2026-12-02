@@ -2,95 +2,7 @@
 const canvas = document.getElementById('game');
 let ctx = canvas.getContext('2d');  // let: 자유 모드 도트화(47zv)가 작은 캔버스로 잠시 바꿔 그린다
 const darkC = document.createElement('canvas'); const dctx = darkC.getContext('2d', {willReadFrequently:true});
-let mapC = null, ugC = null, ventC = null, S_ugC = null, stripePat = {};
-// 큰 지도 그림(가로 4000px 넘는 것도 있다)은 휴대폰 그래픽 칩이 한 장으로 못 다뤄 매 프레임 느린 길로 그려졌다.
-// 1024px 조각으로 나눠 두고, 화면에 걸친 조각만 그린다
-const BIG_T = 1024;
-// 큰 지도: 전체를 한 장(수억 바이트)에 그린 뒤 자르지 않고, BIG_T 조각마다 그 범위(+한 칸 여유)만 바로 그린다.
-// 큰 도시(232×199칸)는 한 장이 11000×9500px라 휴대폰에서는 캔버스 한도를 넘고, 데스크톱도 처음 그릴 때 오래 멈춘다
-// 그림 자산이 준비될 때마다 바닥 지도를 바로 다시 굽지 않고, 표시만 해 두었다가 다음 그리기 시작에 한 번만 굽는다
-let mapRebuildWanted = false;
-function requestMapRebuild() { mapRebuildWanted = true; }
-function flushMapRebuild() { if (!mapRebuildWanted || !G) return; mapRebuildWanted = false; const L = CUR_F; try { setLayer(0); mapC = renderMapBig(); S.floorC = {}; } finally { setLayer(L); } }
-function renderMapBig() {
-  const Wp = MW * TILE, Hp = MH * TILE;
-  if (Wp * Hp <= 4096 * 4096) return bigify(renderMap());
-  return lazyBig(Wp, Hp, (px0, py0, w, h) => {
-    const x0 = Math.max(0, Math.floor(px0 / TILE) - 1), y0 = Math.max(0, Math.floor(py0 / TILE) - 1), x1 = Math.min(MW - 1, Math.ceil((px0 + w) / TILE)), y1 = Math.min(MH - 1, Math.ceil((py0 + h) / TILE));
-    const L = CUR_F; let c; try { setLayer(0); c = renderMap({ x0, y0, x1, y1, marks: true }); } finally { setLayer(L); }
-    const t = document.createElement('canvas'); t.width = w; t.height = h;
-    t.getContext('2d').drawImage(c, px0 - x0 * TILE, py0 - y0 * TILE, w, h, 0, 0, w, h); c.width = c.height = 0; return t;
-  });
-}
-// 큰 그림을 조각마다 처음 보일 때 굽고, 최근에 쓴 조각 LAZY_CAP장만 남긴다.
-// 큰 도시를 한꺼번에 구우면 캔버스가 5억 픽셀을 넘어 휴대폰(특히 아이폰 사파리)이 탭을 강제로 닫는다
-const LAZY_CAP = (window.matchMedia && matchMedia('(pointer:coarse)').matches) ? 14 : 40;
-function lazyBig(Wp, Hp, bake) {
-  const T = BIG_T, nx = Math.ceil(Wp / T), ny = Math.ceil(Hp / T);
-  return { big: true, lazy: true, width: Wp, height: Hp, nx, ny, tiles: new Array(nx * ny).fill(null), live: [],
-    get(k) { let t = this.tiles[k]; const L = this.live;
-      if (t) { const i = L.indexOf(k); if (i >= 0 && i !== L.length - 1) { L.splice(i, 1); L.push(k); } return t; }
-      const i = k % nx, j = (k / nx) | 0; t = this.tiles[k] = bake(i * T, j * T, Math.min(T, Wp - i * T), Math.min(T, Hp - j * T)); L.push(k);
-      const V=bigViewTiles(this),limit=Math.max(LAZY_CAP,V.size);
-      while (L.length > limit) { const at=L.findIndex(o=>o!==k&&!V.has(o)); const o=L.splice(at<0?0:at,1)[0], c=this.tiles[o]; if(c)c.width=c.height=0;this.tiles[o]=null; }
-      return t; } };
-}
-// Keep the displayed tiles resident. A wide driving view may need more than the
-// walking budget; the allowance follows the visible working set, not the city.
-function bigViewTiles(B,margin=60){
-  const [vx,vy,vw,vh]=viewRect(margin),out=new Set();
-  for(let y=Math.max(0,Math.floor(vy/BIG_T));y<=Math.min(B.ny-1,Math.floor((vy+vh)/BIG_T));y++)
-    for(let x=Math.max(0,Math.floor(vx/BIG_T));x<=Math.min(B.nx-1,Math.floor((vx+vw)/BIG_T));x++)out.add(y*B.nx+x);
-  return out;
-}
-// 화면 둘레(반 조각 여유)에서 아직 안 구운 조각을 한 프레임에 하나만 미리 굽는다: 달리다 새 조각에서 멈칫하지 않게
-function prefetchBig(B) {
-  if (!B || !B.lazy) return;
-  const visible=bigViewTiles(B);
-  // Prefetch is optional: never trade a visible tile for one outside the view.
-  const near=bigViewTiles(B,BIG_T/2);
-  if(B.live.length>=Math.max(LAZY_CAP,visible.size)&&B.live.every(k=>near.has(k)))return;
-  const [vx, vy, vw, vh] = viewRect(BIG_T / 2), T = BIG_T;
-  for (let j = Math.max(0, Math.floor(vy / T)); j <= Math.min(B.ny - 1, Math.floor((vy + vh) / T)); j++)
-    for (let i = Math.max(0, Math.floor(vx / T)); i <= Math.min(B.nx - 1, Math.floor((vx + vw) / T)); i++) if (!B.tiles[j * B.nx + i]) { B.get(j * B.nx + i); return; }
-}
-// 큰 도시 지붕 그림: 건물 수백 채를 시작할 때 다 굽지 않고(약 80MB), 처음 쓸 때 굽고 최근 ROOF_CAP채만 남긴다
-const ROOF_CAP = (window.matchMedia && matchMedia('(pointer:coarse)').matches) ? 70 : 160, roofLive = [];
-function lazyRoof(b, i) {
-  let c = null;
-  Object.defineProperty(b, 'roofC', { configurable: true, enumerable: true,
-    get() { const at=roofLive.indexOf(b);if(at>=0)roofLive.splice(at,1);if(!c)c=buildRoofCanvas(b,i);roofLive.push(b);while(roofLive.length>ROOF_CAP){const o=roofLive.shift();if(o!==b)o.dropRoof();}return c; },
-    set(v) { c = v; } });
-  b.dropRoof = () => { if (c && c.width) { c.width = c.height = 0; } c = null; };
-}
-// 하수도 · 환풍구 그림: 칸이 하나도 없으면 그리지 않고, 큰 지도면 조각마다 필요할 때 굽는다
-function bigLayer(render, has) {
-  let any = false; for (let ty = 0; ty < MH && !any; ty++) for (let tx = 0; tx < MW; tx++) if (has(tx, ty)) { any = true; break; }
-  if (!any) return null;
-  const Wp = MW * TILE, Hp = MH * TILE;
-  if (Wp * Hp <= 4096 * 4096) return bigify(render());
-  return lazyBig(Wp, Hp, (px0, py0, w, h) => render({ px0, py0, w, h }));
-}
-const bigSewers = () => bigLayer(renderSewers, (x, y) => ugAt(x, y)), bigVents = () => bigLayer(renderVents, (x, y) => ventAt(x, y));
-function bigify(c) {
-  if (!c) return c; const T = BIG_T, nx = Math.ceil(c.width / T), ny = Math.ceil(c.height / T), tiles = [];
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const w = Math.min(T, c.width - i * T), h = Math.min(T, c.height - j * T), t = document.createElement('canvas'); t.width = w; t.height = h;
-    t.getContext('2d').drawImage(c, i * T, j * T, w, h, 0, 0, w, h); tiles.push(t);
-  }
-  const B = { big: true, width: c.width, height: c.height, nx, ny, tiles }; c.width = c.height = 1; return B;
-}
-// 큰 그림의 (sx,sy,sw,sh) 부분을 (dx,dy,dw,dh) 에 그린다. 생략하면 전체를 제자리에
-function drawBig(x, B, sx = 0, sy = 0, sw = B.width, sh = B.height, dx = sx, dy = sy, dw = sw, dh = sh) {
-  if (!B) return; if (!B.big) { x.drawImage(B, sx, sy, sw, sh, dx, dy, dw, dh); return; }
-  const kx = dw / sw, ky = dh / sh, T = BIG_T;
-  const x0 = Math.max(0, sx), y0 = Math.max(0, sy), x1 = Math.min(B.width, sx + sw), y1 = Math.min(B.height, sy + sh); if (x1 <= x0 || y1 <= y0) return;
-  for (let j = Math.floor(y0 / T); j <= Math.floor((y1 - 1) / T); j++) for (let i = Math.floor(x0 / T); i <= Math.floor((x1 - 1) / T); i++) {
-    const t = B.lazy ? B.get(j * B.nx + i) : B.tiles[j * B.nx + i], tx0 = Math.max(x0, i * T), ty0 = Math.max(y0, j * T), tx1 = Math.min(x1, i * T + t.width), ty1 = Math.min(y1, j * T + t.height);
-    if (tx1 <= tx0 || ty1 <= ty0) continue;
-    x.drawImage(t, tx0 - i * T, ty0 - j * T, tx1 - tx0, ty1 - ty0, dx + (tx0 - sx) * kx, dy + (ty0 - sy) * ky, (tx1 - tx0) * kx, (ty1 - ty0) * ky);
-  }
-}
+let stripePat = {};
 // 지금 화면에 보이는 월드 사각형 (여유 m)
 const viewRect = (m = 0) => { const hw = W / SCALE / 2 + m, hh = H / SCALE / 2 + m; return [cam.x - hw, cam.y - hh, hw * 2, hh * 2]; };
 const inView = (x, y, m = 60) => Math.abs(x - cam.x) < W / SCALE / 2 + m && Math.abs(y - cam.y) < H / SCALE / 2 + m;
@@ -111,6 +23,7 @@ const stageCleared = st => !!(loadCh()[st.id] || {})._clear;
 function after(sec, fn) { if (S) (S.timers || (S.timers = [])).push({ at: S.t + sec, fn }); }
 function runTimers() { const T = S && S.timers; if (!T || !T.length) return; const now = S.t, due = T.filter(o => o.at <= now); if (!due.length) return; S.timers = T.filter(o => o.at > now); for (const o of due) { if (S.over) return; try { o.fn(); } catch (e) { console.error(e); } } }
 function newGame(si) {
+  resetSceneCanvasCaches();
   if(STAGES[si]?.tutorial)STAGES[si].ownedLoadout=true;
   STAGE_I = si; STAGE = STAGES[si]; CP = null;
   const modNow = MOD && !STAGE.tutorial && stageCleared(STAGE) ? MOD : '';
@@ -125,7 +38,7 @@ function newGame(si) {
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) if (G[ty][tx] === 'Q' || G[ty][tx] === 'q') lamps.push({ x: tc(tx), y: tc(ty), r: 135, outdoor: false, poly: null, broken: false, hearth: true, cold: G[ty][tx] === 'q', off: G[ty][tx] === 'q', tx, ty });
   mountOutdoorLamps(lamps);
   (STAGE.lampControls||[]).forEach(([i,x,y])=>{const l=lamps[i];if(l){l.control={x:x*TILE,y:y*TILE,fl:l.fl||0,z:0};l.authoredControl=true;}});
-  lamps.forEach(rebuildLampPolygon); setLayer(0); for (const k in lightCache) delete lightCache[k];  // 새 판: 미리 그린 빛 지도 버림
+  lamps.forEach(rebuildLampPolygon); setLayer(0); invalidateStaticLightCache();  // 새 판: 미리 그린 빛 지도 버림
   // 군중: 클럽 안(층마다)과 지정한 바깥 자리. 사람들이 돌아다니고, 그 사이에 섞이면 잘 안 보이고 소리도 묻힌다
   CROWD = [];
   PLANS.forEach((fls, bi) => (fls || []).forEach((p, f) => { if (p && p.store && (p.store.use === 'club' || p.store.use === 'vip')) CROWD.push({ x0: p.store.x0, y0: p.store.y0 + 1, x1: p.store.x1, y1: p.store.y1, fl: f, n: p.store.use === 'vip' ? 5 : 7, club: true, b: bi }); }));
@@ -344,7 +257,7 @@ function newGame(si) {
   for(const d of STAGE.buildingFuses||[]){const [x,y,sx,sy]=d.at;if(!S.bfuses.some(f=>f.b===d.b&&f.tx===x&&f.ty===y))S.bfuses.push({b:d.b,tx:x,ty:y,x:tc(sx),y:tc(sy),at:d.at.slice(),cut:false,t:5,guard:null});}
   S.bushes = []; for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) if (G[ty][tx] === 'B') S.bushes.push({ type: 'bush', tx, ty, x: tc(tx), y: tc(ty) });
   mapC = renderMapBig(); ugC = bigSewers(); ventC = bigVents();
-  S.floorC = {};
+  invalidateFloorCanvases();
   cam.x = S.player.x; cam.y = S.player.y; S.fade = 0.6;  // 시작할 때 어둠에서 서서히
   clearTimeout(window.__hintT); clearTimeout(window.__hintT2);
   resetHelpTip();
@@ -399,10 +312,11 @@ function autoResidents() {
   });
   return out;
 }
-function floorCanvas(bi, f) {
-  const k = bi + '_' + f; if (S.floorC[k]) return S.floorC[k];
-  const b = BLD[bi], L0 = CUR_F; setLayer(f); const c = renderMap({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 }); setLayer(L0);
-  return (S.floorC[k] = c);
+function floorCanvas(bi,f){
+ const key=bi+'_'+f,pool=floorCanvasPool(),cached=pool.get(key);if(cached)return cached;
+ const b=BLD[bi],L0=CUR_F;let c;
+ try{setLayer(f);c=renderMap({x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1});}finally{setLayer(L0);}
+ S.floorC[key]=c;return pool.set(key,c);
 }
 // 주민 체형 자동 배정 (어른만): 남자 기본 3 · 여자 셋 6 · 덩치·노인·코트·백팩 각 1
 const BODY_MIX = [null, 'vest', 'jacket', 'fLong', 'femaleBlazer', 'fBob', 'femaleCoat', 'fTail', 'workApron', 'big', 'old', 'coat', 'pack', 'hoodieCasual'];

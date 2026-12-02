@@ -28,7 +28,7 @@ function syncFlowRoutes(){
  for(const e of STAGE.exits||[]){const x=tc(e.at[0]),y=tc(e.at[1]);if(!S.exits.some(o=>dist(o.x,o.y,x,y)<1))S.exits.push({x,y,r:e.r||60,name:e.name||''});}
  if(S.exits[0]&&flow.name)S.exits[0].name=flow.name;
  for(const[x,y,c]of flow.gaps||[])if(G0[y]?.[x]==='#')G0[y][x]=c||'=';
- S.flowVersion=1;S.escapeChoice=null;S.floorC={};S.zEdges=null;
+ S.flowVersion=1;S.escapeChoice=null;invalidateFloorCanvases();S.zEdges=null;
 }
 // Compare reachable walking paths, rather than pointing through a block to the
 // nearest exit in XY. No enemy positions or hidden knowledge affect this choice.

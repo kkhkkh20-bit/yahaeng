@@ -3012,7 +3012,7 @@ function restorePhysicalLayout() {
   const layout=PHYSICAL_LAYOUT;if(!layout||layout.id!==STAGE.id)return;
   const within=o=>layout.areas.some(a=>o.x>=a.x0*TILE&&o.x<(a.x1+1)*TILE&&o.y>=a.y0*TILE&&o.y<(a.y1+1)*TILE);
   for(const a of layout.areas)for(let y=a.y0;y<=a.y1;y++)for(let x=a.x0;x<=a.x1;x++)G0[y][x]=a.rows[y-a.y0][x-a.x0];
-  S.zEdges=null; S.floorC={};
+  S.zEdges=null; invalidateFloorCanvases();
   S.carAlarms=(S.carAlarms||[]).filter(o=>!within(o)).concat(cloneDeep(layout.alarms.filter(within)));
   for(const o of [S.player,...S.guards,...S.corpses]){
     if(!within(o)||flOf(o)||o.stashed||o.carried||o.hide)continue;
@@ -3765,7 +3765,7 @@ function kitAttach() {
   }
   // New/revised layouts can have no legacy baked kit. Roof stair gameplay
   // still needs a visible, solid stair house and a door on the same landing.
-  BLD.forEach((b,i)=>{if(freeCityBuilding(b)&&!b.kitProps)b.kitProps=roofProps(b,i).filter(p=>studyStage()?['sh','tank','ac','vent','plant'].includes(p.t):p.t==='sh').map(p=>studyStage()&&p.t==='sh'?{...p,cells:[[p.sx,p.sy]]}:p);b.cityPropsC=null;});
+  BLD.forEach((b,i)=>{if(freeCityBuilding(b)&&!b.kitProps)b.kitProps=roofProps(b,i).filter(p=>studyStage()?['sh','tank','ac','vent','plant'].includes(p.t):p.t==='sh').map(p=>studyStage()&&p.t==='sh'?{...p,cells:[[p.sx,p.sy]]}:p);releaseCanvas(b.cityPropsC);b.cityPropsC=null;});
   robBuild();
 }
 // 옥상 부분만 밤빛으로 한 번 어둡게 칠한 사본 (정면 벽은 매 프레임 조명에 따라 칠한다)
@@ -3954,7 +3954,7 @@ function cityBoundaryWall(c,tx,ty){
 }
 function refreshFreeCity(){
  if(!freeCityDirty||!S||!mapC)return;freeCityDirty=false;if(!STAGE.freeCityPilot&&!STAGE.freeCityExteriors)return;
- const layer=CUR_F;try{setLayer(0);requestMapRebuild();S.floorC={};miniBase=null;BLD.forEach((b,i)=>{if(freeCityBuilding(b)){if(b.dropRoof)b.dropRoof();else b.roofC=buildRoofCanvas(b,i);b.cityPropsC=null;}}); /* 큰 도시는 지붕을 버려 두면 다음에 보일 때 새 그림으로 굽는다 */}finally{setLayer(layer);}
+ const layer=CUR_F;try{setLayer(0);requestMapRebuild();invalidateFloorCanvases();miniBase=null;BLD.forEach((b,i)=>{if(freeCityBuilding(b)){if(b.dropRoof)b.dropRoof();else b.roofC=buildRoofCanvas(b,i);releaseCanvas(b.cityPropsC);b.cityPropsC=null;}}); /* 큰 도시는 지붕을 버려 두면 다음에 보일 때 새 그림으로 굽는다 */}finally{setLayer(layer);}
 }
 function drawCityRoofProps(b){
  if(!freeCityBuilding(b)||!freeCityReady()||!b.kitProps?.length)return;
@@ -4570,7 +4570,7 @@ function paintOfficeSideWindow(w,lit,side){
 }
 function refreshOfficeArt(){
  if(!officeArtDirty||!S||!mapC)return;
- const layer=CUR_F;try{setLayer(0);requestMapRebuild();S.floorC={};miniBase=null;for(const k in lightCache)delete lightCache[k];officeArtDirty=false;}finally{setLayer(layer);}
+ const layer=CUR_F;try{setLayer(0);requestMapRebuild();invalidateFloorCanvases();miniBase=null;invalidateStaticLightCache();officeArtDirty=false;}finally{setLayer(layer);}
 }
 
 // Owned Office Interior variants at one native pixel scale. This module dresses
@@ -4587,7 +4587,7 @@ function purchasedPropBlit(c,name,x,y,scale=1.5){
 }
 function refreshPurchasedProps(){
  if(!purchasedPropsDirty||!S||!mapC)return;
- const layer=CUR_F;try{setLayer(0);requestMapRebuild();S.floorC={};miniBase=null;purchasedPropsDirty=false;}finally{setLayer(layer);}
+ const layer=CUR_F;try{setLayer(0);requestMapRebuild();invalidateFloorCanvases();miniBase=null;purchasedPropsDirty=false;}finally{setLayer(layer);}
 }
 function purchasedPropCargoBounds(tx,ty){
  const key='cargoStable'+(((tx*7+ty*13)%3+3)%3),r=purchasedPropFrame(key);if(!r)return null;
@@ -4675,7 +4675,7 @@ function purchasedBlit(c,name,x,y,w,h){const r=purchasedFrame(name);if(!r||!purc
 function purchasedRepeat(c,name,x,y,w,h,scale=1.5){const r=purchasedFrame(name);if(!r||!purchasedReady())return false;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();for(let yy=y;yy<y+h;yy+=r[3]*scale)for(let xx=x;xx<x+w;xx+=r[2]*scale)purchasedBlit(c,name,xx,yy,r[2]*scale,r[3]*scale);c.restore();return true;}
 function refreshPurchasedArt(){
  if(!purchasedDirty||!S||!mapC)return;purchasedDirty=false;const layer=CUR_F;
- try{setLayer(0);requestMapRebuild();S.floorC={};miniBase=null;for(const k in hideFixtureCache)delete hideFixtureCache[k];for(const b of BLD)b.cityPropsC=null;}finally{setLayer(layer);}
+ try{setLayer(0);requestMapRebuild();invalidateFloorCanvases();miniBase=null;for(const k in hideFixtureCache)delete hideFixtureCache[k];for(const b of BLD){releaseCanvas(b.cityPropsC);b.cityPropsC=null;}}finally{setLayer(layer);}
 }
 function drawPurchasedStairs(c,tx,ty){
  if(!purchasedReady())return false;
@@ -6335,106 +6335,37 @@ function restoreContractLayout() {
   for (const k of fresh.keyItems) { const old = S.keyItems.find(o => o.key === k.key); if (old && !old.got) Object.assign(old, k); else if (!old) S.keyItems.push(k); }
   S.exits = fresh.exits;
   if (areas.length) {
-    S.turf = fresh.turf; S.floorC = {}; S.zEdges = null;
+    S.turf = fresh.turf; invalidateFloorCanvases(); S.zEdges = null;
     const wells = S.hides.filter(h => h.type === 'well'); wells.forEach((w, i) => w.next = wells.length > 1 ? wells[(i + 1) % wells.length] : null);
     buildSewers(wells); S_ugC = null;
   }
   S.layoutVersion = STAGE.layoutVersion;
 }
 
+// Canvas ownership is explicit: dropping JS references alone can leave large
+// backing stores resident until a later browser/GPU collection.
+function releaseCanvas(c){if(c&&typeof c.width==='number'&&typeof c.height==='number'){c.width=0;c.height=0;}}
+function canvasPixels(c){return Math.max(0,c?.width||0)*Math.max(0,c?.height||0);}
+function createCanvasCache(maxPixels,maxEntries=Infinity,onEvict=()=>{}){
+ const entries=new Map();let pixels=0;
+ const remove=key=>{const e=entries.get(key);if(!e)return;entries.delete(key);pixels-=e.pixels;releaseCanvas(e.canvas);onEvict(key,e.canvas);};
+ return{
+  get(key){const e=entries.get(key);if(!e)return null;if(!canvasPixels(e.canvas)){remove(key);return null;}entries.delete(key);entries.set(key,e);return e.canvas;},
+  set(key,canvas){const old=entries.get(key);if(old?.canvas===canvas){this.get(key);return canvas;}remove(key);entries.set(key,{canvas,pixels:canvasPixels(canvas)});pixels+=canvasPixels(canvas);
+   // A single necessary oversized image remains usable; the next image evicts it.
+   while(entries.size>1&&(pixels>maxPixels||entries.size>maxEntries))remove(entries.keys().next().value);
+   return canvas;
+  },
+  clear(){for(const k of [...entries.keys()])remove(k);},
+  snapshot(){return{entries:entries.size,pixels,bytes:pixels*4,maxPixels,maxEntries};}
+ };
+}
+
 // ---------------------------------------------------------------- 상태
 const canvas = document.getElementById('game');
 let ctx = canvas.getContext('2d');  // let: 자유 모드 도트화(47zv)가 작은 캔버스로 잠시 바꿔 그린다
 const darkC = document.createElement('canvas'); const dctx = darkC.getContext('2d', {willReadFrequently:true});
-let mapC = null, ugC = null, ventC = null, S_ugC = null, stripePat = {};
-// 큰 지도 그림(가로 4000px 넘는 것도 있다)은 휴대폰 그래픽 칩이 한 장으로 못 다뤄 매 프레임 느린 길로 그려졌다.
-// 1024px 조각으로 나눠 두고, 화면에 걸친 조각만 그린다
-const BIG_T = 1024;
-// 큰 지도: 전체를 한 장(수억 바이트)에 그린 뒤 자르지 않고, BIG_T 조각마다 그 범위(+한 칸 여유)만 바로 그린다.
-// 큰 도시(232×199칸)는 한 장이 11000×9500px라 휴대폰에서는 캔버스 한도를 넘고, 데스크톱도 처음 그릴 때 오래 멈춘다
-// 그림 자산이 준비될 때마다 바닥 지도를 바로 다시 굽지 않고, 표시만 해 두었다가 다음 그리기 시작에 한 번만 굽는다
-let mapRebuildWanted = false;
-function requestMapRebuild() { mapRebuildWanted = true; }
-function flushMapRebuild() { if (!mapRebuildWanted || !G) return; mapRebuildWanted = false; const L = CUR_F; try { setLayer(0); mapC = renderMapBig(); S.floorC = {}; } finally { setLayer(L); } }
-function renderMapBig() {
-  const Wp = MW * TILE, Hp = MH * TILE;
-  if (Wp * Hp <= 4096 * 4096) return bigify(renderMap());
-  return lazyBig(Wp, Hp, (px0, py0, w, h) => {
-    const x0 = Math.max(0, Math.floor(px0 / TILE) - 1), y0 = Math.max(0, Math.floor(py0 / TILE) - 1), x1 = Math.min(MW - 1, Math.ceil((px0 + w) / TILE)), y1 = Math.min(MH - 1, Math.ceil((py0 + h) / TILE));
-    const L = CUR_F; let c; try { setLayer(0); c = renderMap({ x0, y0, x1, y1, marks: true }); } finally { setLayer(L); }
-    const t = document.createElement('canvas'); t.width = w; t.height = h;
-    t.getContext('2d').drawImage(c, px0 - x0 * TILE, py0 - y0 * TILE, w, h, 0, 0, w, h); c.width = c.height = 0; return t;
-  });
-}
-// 큰 그림을 조각마다 처음 보일 때 굽고, 최근에 쓴 조각 LAZY_CAP장만 남긴다.
-// 큰 도시를 한꺼번에 구우면 캔버스가 5억 픽셀을 넘어 휴대폰(특히 아이폰 사파리)이 탭을 강제로 닫는다
-const LAZY_CAP = (window.matchMedia && matchMedia('(pointer:coarse)').matches) ? 14 : 40;
-function lazyBig(Wp, Hp, bake) {
-  const T = BIG_T, nx = Math.ceil(Wp / T), ny = Math.ceil(Hp / T);
-  return { big: true, lazy: true, width: Wp, height: Hp, nx, ny, tiles: new Array(nx * ny).fill(null), live: [],
-    get(k) { let t = this.tiles[k]; const L = this.live;
-      if (t) { const i = L.indexOf(k); if (i >= 0 && i !== L.length - 1) { L.splice(i, 1); L.push(k); } return t; }
-      const i = k % nx, j = (k / nx) | 0; t = this.tiles[k] = bake(i * T, j * T, Math.min(T, Wp - i * T), Math.min(T, Hp - j * T)); L.push(k);
-      const V=bigViewTiles(this),limit=Math.max(LAZY_CAP,V.size);
-      while (L.length > limit) { const at=L.findIndex(o=>o!==k&&!V.has(o)); const o=L.splice(at<0?0:at,1)[0], c=this.tiles[o]; if(c)c.width=c.height=0;this.tiles[o]=null; }
-      return t; } };
-}
-// Keep the displayed tiles resident. A wide driving view may need more than the
-// walking budget; the allowance follows the visible working set, not the city.
-function bigViewTiles(B,margin=60){
-  const [vx,vy,vw,vh]=viewRect(margin),out=new Set();
-  for(let y=Math.max(0,Math.floor(vy/BIG_T));y<=Math.min(B.ny-1,Math.floor((vy+vh)/BIG_T));y++)
-    for(let x=Math.max(0,Math.floor(vx/BIG_T));x<=Math.min(B.nx-1,Math.floor((vx+vw)/BIG_T));x++)out.add(y*B.nx+x);
-  return out;
-}
-// 화면 둘레(반 조각 여유)에서 아직 안 구운 조각을 한 프레임에 하나만 미리 굽는다: 달리다 새 조각에서 멈칫하지 않게
-function prefetchBig(B) {
-  if (!B || !B.lazy) return;
-  const visible=bigViewTiles(B);
-  // Prefetch is optional: never trade a visible tile for one outside the view.
-  const near=bigViewTiles(B,BIG_T/2);
-  if(B.live.length>=Math.max(LAZY_CAP,visible.size)&&B.live.every(k=>near.has(k)))return;
-  const [vx, vy, vw, vh] = viewRect(BIG_T / 2), T = BIG_T;
-  for (let j = Math.max(0, Math.floor(vy / T)); j <= Math.min(B.ny - 1, Math.floor((vy + vh) / T)); j++)
-    for (let i = Math.max(0, Math.floor(vx / T)); i <= Math.min(B.nx - 1, Math.floor((vx + vw) / T)); i++) if (!B.tiles[j * B.nx + i]) { B.get(j * B.nx + i); return; }
-}
-// 큰 도시 지붕 그림: 건물 수백 채를 시작할 때 다 굽지 않고(약 80MB), 처음 쓸 때 굽고 최근 ROOF_CAP채만 남긴다
-const ROOF_CAP = (window.matchMedia && matchMedia('(pointer:coarse)').matches) ? 70 : 160, roofLive = [];
-function lazyRoof(b, i) {
-  let c = null;
-  Object.defineProperty(b, 'roofC', { configurable: true, enumerable: true,
-    get() { const at=roofLive.indexOf(b);if(at>=0)roofLive.splice(at,1);if(!c)c=buildRoofCanvas(b,i);roofLive.push(b);while(roofLive.length>ROOF_CAP){const o=roofLive.shift();if(o!==b)o.dropRoof();}return c; },
-    set(v) { c = v; } });
-  b.dropRoof = () => { if (c && c.width) { c.width = c.height = 0; } c = null; };
-}
-// 하수도 · 환풍구 그림: 칸이 하나도 없으면 그리지 않고, 큰 지도면 조각마다 필요할 때 굽는다
-function bigLayer(render, has) {
-  let any = false; for (let ty = 0; ty < MH && !any; ty++) for (let tx = 0; tx < MW; tx++) if (has(tx, ty)) { any = true; break; }
-  if (!any) return null;
-  const Wp = MW * TILE, Hp = MH * TILE;
-  if (Wp * Hp <= 4096 * 4096) return bigify(render());
-  return lazyBig(Wp, Hp, (px0, py0, w, h) => render({ px0, py0, w, h }));
-}
-const bigSewers = () => bigLayer(renderSewers, (x, y) => ugAt(x, y)), bigVents = () => bigLayer(renderVents, (x, y) => ventAt(x, y));
-function bigify(c) {
-  if (!c) return c; const T = BIG_T, nx = Math.ceil(c.width / T), ny = Math.ceil(c.height / T), tiles = [];
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const w = Math.min(T, c.width - i * T), h = Math.min(T, c.height - j * T), t = document.createElement('canvas'); t.width = w; t.height = h;
-    t.getContext('2d').drawImage(c, i * T, j * T, w, h, 0, 0, w, h); tiles.push(t);
-  }
-  const B = { big: true, width: c.width, height: c.height, nx, ny, tiles }; c.width = c.height = 1; return B;
-}
-// 큰 그림의 (sx,sy,sw,sh) 부분을 (dx,dy,dw,dh) 에 그린다. 생략하면 전체를 제자리에
-function drawBig(x, B, sx = 0, sy = 0, sw = B.width, sh = B.height, dx = sx, dy = sy, dw = sw, dh = sh) {
-  if (!B) return; if (!B.big) { x.drawImage(B, sx, sy, sw, sh, dx, dy, dw, dh); return; }
-  const kx = dw / sw, ky = dh / sh, T = BIG_T;
-  const x0 = Math.max(0, sx), y0 = Math.max(0, sy), x1 = Math.min(B.width, sx + sw), y1 = Math.min(B.height, sy + sh); if (x1 <= x0 || y1 <= y0) return;
-  for (let j = Math.floor(y0 / T); j <= Math.floor((y1 - 1) / T); j++) for (let i = Math.floor(x0 / T); i <= Math.floor((x1 - 1) / T); i++) {
-    const t = B.lazy ? B.get(j * B.nx + i) : B.tiles[j * B.nx + i], tx0 = Math.max(x0, i * T), ty0 = Math.max(y0, j * T), tx1 = Math.min(x1, i * T + t.width), ty1 = Math.min(y1, j * T + t.height);
-    if (tx1 <= tx0 || ty1 <= ty0) continue;
-    x.drawImage(t, tx0 - i * T, ty0 - j * T, tx1 - tx0, ty1 - ty0, dx + (tx0 - sx) * kx, dy + (ty0 - sy) * ky, (tx1 - tx0) * kx, (ty1 - ty0) * ky);
-  }
-}
+let stripePat = {};
 // 지금 화면에 보이는 월드 사각형 (여유 m)
 const viewRect = (m = 0) => { const hw = W / SCALE / 2 + m, hh = H / SCALE / 2 + m; return [cam.x - hw, cam.y - hh, hw * 2, hh * 2]; };
 const inView = (x, y, m = 60) => Math.abs(x - cam.x) < W / SCALE / 2 + m && Math.abs(y - cam.y) < H / SCALE / 2 + m;
@@ -6455,6 +6386,7 @@ const stageCleared = st => !!(loadCh()[st.id] || {})._clear;
 function after(sec, fn) { if (S) (S.timers || (S.timers = [])).push({ at: S.t + sec, fn }); }
 function runTimers() { const T = S && S.timers; if (!T || !T.length) return; const now = S.t, due = T.filter(o => o.at <= now); if (!due.length) return; S.timers = T.filter(o => o.at > now); for (const o of due) { if (S.over) return; try { o.fn(); } catch (e) { console.error(e); } } }
 function newGame(si) {
+  resetSceneCanvasCaches();
   if(STAGES[si]?.tutorial)STAGES[si].ownedLoadout=true;
   STAGE_I = si; STAGE = STAGES[si]; CP = null;
   const modNow = MOD && !STAGE.tutorial && stageCleared(STAGE) ? MOD : '';
@@ -6469,7 +6401,7 @@ function newGame(si) {
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) if (G[ty][tx] === 'Q' || G[ty][tx] === 'q') lamps.push({ x: tc(tx), y: tc(ty), r: 135, outdoor: false, poly: null, broken: false, hearth: true, cold: G[ty][tx] === 'q', off: G[ty][tx] === 'q', tx, ty });
   mountOutdoorLamps(lamps);
   (STAGE.lampControls||[]).forEach(([i,x,y])=>{const l=lamps[i];if(l){l.control={x:x*TILE,y:y*TILE,fl:l.fl||0,z:0};l.authoredControl=true;}});
-  lamps.forEach(rebuildLampPolygon); setLayer(0); for (const k in lightCache) delete lightCache[k];  // 새 판: 미리 그린 빛 지도 버림
+  lamps.forEach(rebuildLampPolygon); setLayer(0); invalidateStaticLightCache();  // 새 판: 미리 그린 빛 지도 버림
   // 군중: 클럽 안(층마다)과 지정한 바깥 자리. 사람들이 돌아다니고, 그 사이에 섞이면 잘 안 보이고 소리도 묻힌다
   CROWD = [];
   PLANS.forEach((fls, bi) => (fls || []).forEach((p, f) => { if (p && p.store && (p.store.use === 'club' || p.store.use === 'vip')) CROWD.push({ x0: p.store.x0, y0: p.store.y0 + 1, x1: p.store.x1, y1: p.store.y1, fl: f, n: p.store.use === 'vip' ? 5 : 7, club: true, b: bi }); }));
@@ -6688,7 +6620,7 @@ function newGame(si) {
   for(const d of STAGE.buildingFuses||[]){const [x,y,sx,sy]=d.at;if(!S.bfuses.some(f=>f.b===d.b&&f.tx===x&&f.ty===y))S.bfuses.push({b:d.b,tx:x,ty:y,x:tc(sx),y:tc(sy),at:d.at.slice(),cut:false,t:5,guard:null});}
   S.bushes = []; for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) if (G[ty][tx] === 'B') S.bushes.push({ type: 'bush', tx, ty, x: tc(tx), y: tc(ty) });
   mapC = renderMapBig(); ugC = bigSewers(); ventC = bigVents();
-  S.floorC = {};
+  invalidateFloorCanvases();
   cam.x = S.player.x; cam.y = S.player.y; S.fade = 0.6;  // 시작할 때 어둠에서 서서히
   clearTimeout(window.__hintT); clearTimeout(window.__hintT2);
   resetHelpTip();
@@ -6743,10 +6675,11 @@ function autoResidents() {
   });
   return out;
 }
-function floorCanvas(bi, f) {
-  const k = bi + '_' + f; if (S.floorC[k]) return S.floorC[k];
-  const b = BLD[bi], L0 = CUR_F; setLayer(f); const c = renderMap({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 }); setLayer(L0);
-  return (S.floorC[k] = c);
+function floorCanvas(bi,f){
+ const key=bi+'_'+f,pool=floorCanvasPool(),cached=pool.get(key);if(cached)return cached;
+ const b=BLD[bi],L0=CUR_F;let c;
+ try{setLayer(f);c=renderMap({x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1});}finally{setLayer(L0);}
+ S.floorC[key]=c;return pool.set(key,c);
 }
 // 주민 체형 자동 배정 (어른만): 남자 기본 3 · 여자 셋 6 · 덩치·노인·코트·백팩 각 1
 const BODY_MIX = [null, 'vest', 'jacket', 'fLong', 'femaleBlazer', 'fBob', 'femaleCoat', 'fTail', 'workApron', 'big', 'old', 'coat', 'pack', 'hoodieCasual'];
@@ -7155,6 +7088,131 @@ function renderMap(R) {
 }
 
 
+// Static map rendering and bounded, disposable scene canvases.
+let mapC=null,ugC=null,ventC=null,S_ugC=null;
+// 큰 지도 그림(가로 4000px 넘는 것도 있다)은 휴대폰 그래픽 칩이 한 장으로 못 다뤄 매 프레임 느린 길로 그려졌다.
+// 1024px 조각으로 나눠 두고, 화면에 걸친 조각만 그린다
+const BIG_T = 1024, COARSE_RENDER_CACHE=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+// 큰 지도: 전체를 한 장(수억 바이트)에 그린 뒤 자르지 않고, BIG_T 조각마다 그 범위(+한 칸 여유)만 바로 그린다.
+// 큰 도시(232×199칸)는 한 장이 11000×9500px라 휴대폰에서는 캔버스 한도를 넘고, 데스크톱도 처음 그릴 때 오래 멈춘다
+// 그림 자산이 준비될 때마다 바닥 지도를 바로 다시 굽지 않고, 표시만 해 두었다가 다음 그리기 시작에 한 번만 굽는다
+let mapRebuildWanted = false;
+function requestMapRebuild() { if(!mapRebuildWanted)invalidateFloorCanvases();mapRebuildWanted = true; }
+function flushMapRebuild(){
+ if(!mapRebuildWanted||!G)return;const L=CUR_F;
+ try{setLayer(0);const next=renderMapBig();releaseBigCanvas(mapC);mapC=next;invalidateFloorCanvases();mapRebuildWanted=false;}finally{setLayer(L);}
+}
+function renderMapBig() {
+  const Wp = MW * TILE, Hp = MH * TILE;
+  if (Wp * Hp <= 4096 * 4096) return bigify(renderMap());
+  return lazyBig(Wp, Hp, (px0, py0, w, h) => {
+    const x0 = Math.max(0, Math.floor(px0 / TILE) - 1), y0 = Math.max(0, Math.floor(py0 / TILE) - 1), x1 = Math.min(MW - 1, Math.ceil((px0 + w) / TILE)), y1 = Math.min(MH - 1, Math.ceil((py0 + h) / TILE));
+    const L = CUR_F; let c; try { setLayer(0); c = renderMap({ x0, y0, x1, y1, marks: true }); } finally { setLayer(L); }
+    const t = document.createElement('canvas'); t.width = w; t.height = h;
+    t.getContext('2d').drawImage(c, px0 - x0 * TILE, py0 - y0 * TILE, w, h, 0, 0, w, h); c.width = c.height = 0; return t;
+  });
+}
+// 큰 그림을 조각마다 처음 보일 때 굽고, 최근에 쓴 조각 LAZY_CAP장만 남긴다.
+// 큰 도시를 한꺼번에 구우면 캔버스가 5억 픽셀을 넘어 휴대폰(특히 아이폰 사파리)이 탭을 강제로 닫는다
+const LAZY_CAP=COARSE_RENDER_CACHE?14:40;
+function lazyBig(Wp, Hp, bake) {
+  const T = BIG_T, nx = Math.ceil(Wp / T), ny = Math.ceil(Hp / T);
+  return { big: true, lazy: true, width: Wp, height: Hp, nx, ny, tiles: new Array(nx * ny).fill(null), live: [],
+    get(k) { if(this.disposed)return null;let t = this.tiles[k]; const L = this.live;
+      if (t) { const i = L.indexOf(k); if (i >= 0 && i !== L.length - 1) { L.splice(i, 1); L.push(k); } return t; }
+      const i = k % nx, j = (k / nx) | 0; t = this.tiles[k] = bake(i * T, j * T, Math.min(T, Wp - i * T), Math.min(T, Hp - j * T)); L.push(k);
+      const V=bigViewTiles(this),limit=Math.max(LAZY_CAP,V.size);
+      while (L.length > limit) { const at=L.findIndex(o=>o!==k&&!V.has(o)); const o=L.splice(at<0?0:at,1)[0], c=this.tiles[o]; if(c)c.width=c.height=0;this.tiles[o]=null; }
+      return t; } };
+}
+// Keep the displayed tiles resident. A wide driving view may need more than the
+// walking budget; the allowance follows the visible working set, not the city.
+function bigViewTiles(B,margin=60){
+  const [vx,vy,vw,vh]=viewRect(margin),out=new Set();
+  for(let y=Math.max(0,Math.floor(vy/BIG_T));y<=Math.min(B.ny-1,Math.floor((vy+vh)/BIG_T));y++)
+    for(let x=Math.max(0,Math.floor(vx/BIG_T));x<=Math.min(B.nx-1,Math.floor((vx+vw)/BIG_T));x++)out.add(y*B.nx+x);
+  return out;
+}
+// 화면 둘레(반 조각 여유)에서 아직 안 구운 조각을 한 프레임에 하나만 미리 굽는다: 달리다 새 조각에서 멈칫하지 않게
+function prefetchBig(B) {
+  if (!B || !B.lazy) return;
+  const visible=bigViewTiles(B);
+  // Prefetch is optional: never trade a visible tile for one outside the view.
+  const near=bigViewTiles(B,BIG_T/2);
+  if(B.live.length>=Math.max(LAZY_CAP,visible.size)&&B.live.every(k=>near.has(k)))return;
+  const [vx, vy, vw, vh] = viewRect(BIG_T / 2), T = BIG_T;
+  for (let j = Math.max(0, Math.floor(vy / T)); j <= Math.min(B.ny - 1, Math.floor((vy + vh) / T)); j++)
+    for (let i = Math.max(0, Math.floor(vx / T)); i <= Math.min(B.nx - 1, Math.floor((vx + vw) / T)); i++) if (!B.tiles[j * B.nx + i]) { B.get(j * B.nx + i); return; }
+}
+// 큰 도시 지붕 그림: 건물 수백 채를 시작할 때 다 굽지 않고(약 80MB), 처음 쓸 때 굽고 최근 ROOF_CAP채만 남긴다
+const ROOF_CAP=COARSE_RENDER_CACHE?70:160,roofLive=[];
+function lazyRoof(b, i) {
+  let c = null;
+  Object.defineProperty(b, 'roofC', { configurable: true, enumerable: true,
+    get() { const at=roofLive.indexOf(b);if(at>=0)roofLive.splice(at,1);if(!c)c=buildRoofCanvas(b,i);roofLive.push(b);while(roofLive.length>ROOF_CAP){const o=roofLive.shift();if(o!==b)o.dropRoof();}return c; },
+    set(v) { c = v; } });
+  b.dropRoof = () => { if (c && c.width) { c.width = c.height = 0; } c = null; };
+}
+// 하수도 · 환풍구 그림: 칸이 하나도 없으면 그리지 않고, 큰 지도면 조각마다 필요할 때 굽는다
+function bigLayer(render, has) {
+  let any = false; for (let ty = 0; ty < MH && !any; ty++) for (let tx = 0; tx < MW; tx++) if (has(tx, ty)) { any = true; break; }
+  if (!any) return null;
+  const Wp = MW * TILE, Hp = MH * TILE;
+  if (Wp * Hp <= 4096 * 4096) return bigify(render());
+  return lazyBig(Wp, Hp, (px0, py0, w, h) => render({ px0, py0, w, h }));
+}
+const bigSewers = () => bigLayer(renderSewers, (x, y) => ugAt(x, y)), bigVents = () => bigLayer(renderVents, (x, y) => ventAt(x, y));
+function bigify(c) {
+  if (!c) return c; const T = BIG_T, nx = Math.ceil(c.width / T), ny = Math.ceil(c.height / T), tiles = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const w = Math.min(T, c.width - i * T), h = Math.min(T, c.height - j * T), t = document.createElement('canvas'); t.width = w; t.height = h;
+    t.getContext('2d').drawImage(c, i * T, j * T, w, h, 0, 0, w, h); tiles.push(t);
+  }
+  const B = { big: true, width: c.width, height: c.height, nx, ny, tiles }; c.width = c.height = 1; return B;
+}
+// 큰 그림의 (sx,sy,sw,sh) 부분을 (dx,dy,dw,dh) 에 그린다. 생략하면 전체를 제자리에
+function drawBig(x, B, sx = 0, sy = 0, sw = B.width, sh = B.height, dx = sx, dy = sy, dw = sw, dh = sh) {
+  if (!B||B.disposed) return; if (!B.big) { x.drawImage(B, sx, sy, sw, sh, dx, dy, dw, dh); return; }
+  const kx = dw / sw, ky = dh / sh, T = BIG_T;
+  const x0 = Math.max(0, sx), y0 = Math.max(0, sy), x1 = Math.min(B.width, sx + sw), y1 = Math.min(B.height, sy + sh); if (x1 <= x0 || y1 <= y0) return;
+  for (let j = Math.floor(y0 / T); j <= Math.floor((y1 - 1) / T); j++) for (let i = Math.floor(x0 / T); i <= Math.floor((x1 - 1) / T); i++) {
+    const t = B.lazy ? B.get(j * B.nx + i) : B.tiles[j * B.nx + i];if(!t)continue;const tx0 = Math.max(x0, i * T), ty0 = Math.max(y0, j * T), tx1 = Math.min(x1, i * T + t.width), ty1 = Math.min(y1, j * T + t.height);
+    if (tx1 <= tx0 || ty1 <= ty0) continue;
+    x.drawImage(t, tx0 - i * T, ty0 - j * T, tx1 - tx0, ty1 - ty0, dx + (tx0 - sx) * kx, dy + (ty0 - sy) * ky, (tx1 - tx0) * kx, (ty1 - ty0) * ky);
+  }
+}
+// Floor images use the same budget on every invalidation path. The public
+// dictionary stays compatible with checkpoint serialization and inspection.
+const floorCanvasPools=new WeakMap(),FLOOR_CACHE_PIXELS=1024*1024*(COARSE_RENDER_CACHE?8:16),FLOOR_CACHE_COUNT=COARSE_RENDER_CACHE?8:16;
+function floorCanvasPool(){
+ const values=S.floorC||(S.floorC={});let pool=floorCanvasPools.get(values);
+ if(!pool){pool=createCanvasCache(FLOOR_CACHE_PIXELS,FLOOR_CACHE_COUNT,k=>{delete values[k];});floorCanvasPools.set(values,pool);for(const[k,c]of Object.entries(values))if(canvasPixels(c))pool.set(k,c);}
+ return pool;
+}
+function invalidateFloorCanvases(state=S){
+ if(!state)return;const values=state.floorC;if(values){const pool=floorCanvasPools.get(values);if(pool)pool.clear();else for(const c of Object.values(values))releaseCanvas(c);}
+ state.floorC={};
+}
+function releaseBigCanvas(B){
+ if(!B)return;
+ if(!B.big){releaseCanvas(B);return;}
+ for(const c of B.tiles)releaseCanvas(c);
+ B.tiles.fill(null);if(B.live)B.live.length=0;B.disposed=true;
+}
+function resetSceneCanvasCaches(){
+ invalidateFloorCanvases();
+ for(const B of [mapC,ugC,ventC,S_ugC])releaseBigCanvas(B);
+ mapC=ugC=ventC=S_ugC=null;mapRebuildWanted=false;
+ for(const b of BLD){if(b.dropRoof)b.dropRoof();else releaseCanvas(b.roofC);releaseCanvas(b.cityPropsC);b.cityPropsC=null;releaseCanvas(b._facade?.c);b._facade=null;}
+ for(const b of roofLive)b.dropRoof();roofLive.length=0;
+ for(const b of facadeLive){releaseCanvas(b._facade?.c);b._facade=null;}facadeLive.length=0;
+ invalidateStaticLightCache();lampFieldCache=new WeakMap();
+}
+function renderCacheInfo(){
+ const buffers=[mapC,ugC,ventC,S_ugC].filter(Boolean),pixels=buffers.reduce((n,b)=>n+(b.big?b.tiles.reduce((p,c)=>p+canvasPixels(c),0):canvasPixels(b)),0);
+ return{maps:{pixels,bytes:pixels*4},floors:S?floorCanvasPool().snapshot():null,roofs:roofLive.length,facades:facadeLive.length};
+}
+
 // ---------------------------------------------------------------- 빛
 const TORCH_R = 210, TORCH_FOV = .32;
 const flickOff = l => !!l.flk && ((Math.sin(S.t * l.flk.f + l.flk.p) > 0.62) || ((S.t * 6.3 + l.flk.p) % 7 < 0.35));  // 깜빡이는 보안등·간판: 잠깐씩 꺼진다
@@ -7167,7 +7225,7 @@ function rebuildLampPolygon(l){
 }
 function refreshLightMasks(){
  for(const l of S.lamps)rebuildLampPolygon(l);
- for(const key in lightCache)delete lightCache[key];
+ invalidateStaticLightCache();
 }
 // 광원 위치는 유지하고, 손이 닿는 조명 본체 앞을 상호작용 지점으로 쓴다.
 function lampControl(l) {
@@ -7501,7 +7559,7 @@ function syncOutdoorLamps() {
     for(const l of S.lamps)if(l.outdoor&&!flOf(l)) {
       rebuildLampPolygon(l);
     }
-    LG=null;for(const k in lightCache)delete lightCache[k];
+    LG=null;invalidateStaticLightCache();
   }setLayer(L0);return n;
 }
 // 거리 가로등 기둥을 256px 칸으로 나눠 둔다: 사람 수백 명이 매 프레임 가로등 전부(수백 개)를 훑지 않게
@@ -7595,8 +7653,8 @@ function syncWorkLights() {
     });
   });
   setLayer(L0); LG=null; refreshBodyLighting();
-  for (const k in lightCache) delete lightCache[k];
-  S.floorC={};
+  invalidateStaticLightCache();
+  invalidateFloorCanvases();
 }
 
 // Awake people use lit homes and staff quarters. Sleeping/empty rooms keep their
@@ -7636,7 +7694,7 @@ function syncOccupiedLights(restoring=false){
     rebuildLampPolygon(lamp);S.lamps.push(lamp);local.push(lamp);
    }
   }
-  S.occupiedLightVersion=259;LG=null;S.floorC={};for(const key in lightCache)delete lightCache[key];refreshBodyLighting();
+  S.occupiedLightVersion=259;LG=null;invalidateFloorCanvases();invalidateStaticLightCache();refreshBodyLighting();
  }finally{setLayer(previous);}
 }
 
@@ -7799,7 +7857,7 @@ function drawIndoorLampFixtures(fl,building=-1) {
 // A single authored office is the free-asset lighting pilot. All art is 2D at runtime.
 const roomArt={};
 for(const[key,a]of Object.entries(window.__ROOM_ART__||{})){
- const img=new Image();roomArt[key]={...a,img};img.onload=()=>{if(S?.roomFinish)S.floorC={};};img.src=a.src;
+ const img=new Image();roomArt[key]={...a,img};img.onload=()=>{if(S?.roomFinish)invalidateFloorCanvases();};img.src=a.src;
 }
 function roomArtDraw(x,key,px,py,alpha=1,scale=1){
  const a=roomArt[key];if(!a?.img.complete||!a.img.naturalWidth)return false;
@@ -7831,7 +7889,7 @@ function initRoomFinish(){
   if(w.fl!==fl||bldAt(w.tx,w.ty)!==b)continue;
   w.roomFinish=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>within(w.tx+dx,w.ty+dy));
  }
- setLayer(L0);LG=null;for(const key in lightCache)delete lightCache[key];S.floorC={};refreshBodyLighting();
+ setLayer(L0);LG=null;invalidateStaticLightCache();invalidateFloorCanvases();refreshBodyLighting();
 }
 function roomFinishFurnKey(it){
  if(STAGE.firstSteps&&it.fl===0){const kind={desk2:'desk',chairD:'chair',cab:'cab'}[it.t];if(kind)return kind+'-'+(it.r||0);}
@@ -7877,7 +7935,7 @@ function drawRoomFinishFixtures(fl,building){
 // Shared, grounded 2D furniture. One atlas avoids a request and GPU texture per prop.
 const propArt=window.__PROP_ART__||{frames:{}},propAtlas=new Image();
 let propArtDirty=false;
-propAtlas.onload=()=>{propArtDirty=true;if(S)S.floorC={};};
+propAtlas.onload=()=>{propArtDirty=true;if(S)invalidateFloorCanvases();};
 if(propArt.src)propAtlas.src=propArt.src;
 const propClothKinds=new Set(['bed','bedD','cbed','sofa','sofaV','rug','chair','chairD']);
 function propArtFrame(it){
@@ -7930,7 +7988,7 @@ function refreshPropArt(){
  if(!propArtDirty||!S||!mapC)return;
  // An atlas arriving after departure replaces both floor caches in one repaint.
  // No world update, randomness, collision or lighting computation is involved.
- const layer=CUR_F;try{setLayer(0);requestMapRebuild();S.floorC={};miniBase=null;propArtDirty=false;}finally{setLayer(layer);}
+ const layer=CUR_F;try{setLayer(0);requestMapRebuild();invalidateFloorCanvases();miniBase=null;propArtDirty=false;}finally{setLayer(layer);}
 }
 // Quiet, authored environmental art baked with each floor. These marks never
 // act as UI, colliders or additional interaction targets.
@@ -9592,9 +9650,10 @@ function updateChats(dt) {
   if(STAGE.noAmbientChats)return;
   const gs = S.guards.filter(g => g.state === 'PATROL' && !g.doomed && !g.target && !g.dog && g.follow == null && !g.relight && !(g.civ && (g.sleep || g.seen)) && !(g.elite && !g.civ) && !(securityLevel()>=2&&securityCrew(g)) && !(STAGE.cityLife && (g.staff || g.shopper)));  // 자유 모드 가게 직원·손님은 대사집(47zt) 대사만 한다 (약사가 손님과 잡담하며 인사를 덮지 않게)
   for (const g of gs) g.chatCd = (g.chatCd == null ? rnd(4, 14) : g.chatCd) - dt;
-  gs.sort((a, b) => a.x - b.x);  // x 순: 대화 거리(최대 200) 밖은 더 보지 않는다
-  for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) {
-    const a = gs[i], b = gs[j]; if (b.x - a.x > 200) break;
+  const ready=gs.filter(g=>!g.chat&&g.chatCd<=0);
+  ready.sort((a, b) => a.x - b.x);  // x 순: 대화 거리(최대 200) 밖은 더 보지 않는다
+  for (let i = 0; i < ready.length; i++) for (let j = i + 1; j < ready.length; j++) {
+    const a = ready[i], b = ready[j]; if (b.x - a.x > 200) break;
     if (a.civ !== b.civ || (S.alevel && !a.civ)) continue;
     if (a.chat || b.chat || a.chatCd > 0 || b.chatCd > 0 || flOf(a) !== flOf(b)) continue;
     if (dist(a.x, a.y, b.x, b.y) > (a.civ ? 170 : 200)) continue;
@@ -10489,7 +10548,7 @@ function syncServiceRoomLight(){
     for(let i=0;i<180;i++){const a=i/180*TAU,r=Math.min(l.r,castRay(x,y,a,l.r)+20);l.poly.push(x+Math.cos(a)*r,y+Math.sin(a)*r);}
     S.lamps.push(l);added=true;
   }
-  setLayer(L0);if(added){LG=null;for(const k in lightCache)delete lightCache[k];}
+  setLayer(L0);if(added){LG=null;invalidateStaticLightCache();}
 }
 
 // A short, optional meal lure isolates a nearby off-duty guard. NPCs always walk there.
@@ -10767,7 +10826,7 @@ function syncFlowRoutes(){
  for(const e of STAGE.exits||[]){const x=tc(e.at[0]),y=tc(e.at[1]);if(!S.exits.some(o=>dist(o.x,o.y,x,y)<1))S.exits.push({x,y,r:e.r||60,name:e.name||''});}
  if(S.exits[0]&&flow.name)S.exits[0].name=flow.name;
  for(const[x,y,c]of flow.gaps||[])if(G0[y]?.[x]==='#')G0[y][x]=c||'=';
- S.flowVersion=1;S.escapeChoice=null;S.floorC={};S.zEdges=null;
+ S.flowVersion=1;S.escapeChoice=null;invalidateFloorCanvases();S.zEdges=null;
 }
 // Compare reachable walking paths, rather than pointing through a block to the
 // nearest exit in XY. No enemy positions or hidden knowledge affect this choice.
@@ -13352,7 +13411,10 @@ function signStyle(txt) { for (const [re, bg, fg, ac] of SIGN_STYLE) if (re.test
 function signHash(b) { return ((b.x0 * 73856093) ^ (b.y0 * 19349663)) >>> 0; }
 function drawStoreSigns(b, lit) {
   if (b.kind !== 'shop' || !b.fh || !b.signs) return;
-  const hs = signHash(b), x0 = b.x0 * TILE, w = (b.x1 - b.x0 + 1) * TILE; if (!inView(x0 + w / 2, b.y1 * TILE, w)) return;
+  const hs=signHash(b),x0=b.x0*TILE,w=(b.x1-b.x0+1)*TILE;
+  const [vx,vy,vw,vh]=viewRect(0),top=Math.min(b.y1*TILE-72,(b.y1-b.fh+1)*TILE-12),bottom=b.y1*TILE+24;
+  // Both signboards, their lettering and glow fit inside this rectangle.
+  if(x0+w+42<vx||x0-20>vx+vw||bottom<vy||top>vy+vh)return;
   ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   // 가로 간판: 1층 출입구 차양보다 위(2층 창 아랫단)에 건다
   const name = (b.signs[0] || '').trim();
@@ -14728,7 +14790,7 @@ function buildingCollapse(b) {
   const P = S.player; if (P.x > x0 - 10 && P.x < x1 + 10 && P.y > y0 - 10 && P.y < y1 + 10) { P.fl = 0; P.z = 0; setLayer(0); P.hurtT = 0; hurtPlayer(null, '무너진 건물에 깔렸다.'); }
   // 땅이 되고(벽 칸이 사라진다) 잔해 더미가 덮는다
   for (let ty = b.y0; ty <= b.y1; ty++) for (let tx = b.x0; tx <= b.x1; tx++) { if (!inMap(tx, ty)) continue; const row = G0[ty]; if (typeof row === 'string') G0[ty] = row.substring(0, tx) + '.' + row.substring(tx + 1); else row[tx] = '.'; }  // 1층 지도(G0)만 바꾼다
-  b.vacant = true; if (b.dropRoof) b.dropRoof(); b._facade = null;
+  b.vacant = true; if (b.dropRoof) b.dropRoof(); releaseCanvas(b._facade?.c);b._facade = null;
   if (mapC && mapC.lazy) { const T = BIG_T; for (let j = Math.floor(y0 / T); j <= Math.floor(y1 / T); j++) for (let i = Math.floor(x0 / T); i <= Math.floor(x1 / T); i++) { const k = j * mapC.nx + i, t = mapC.tiles[k]; if (t) { t.width = t.height = 0; mapC.tiles[k] = null; const li = mapC.live.indexOf(k); if (li >= 0) mapC.live.splice(li, 1); } } }
   if (typeof miniBase !== 'undefined') miniBase = null;
   for (let k = 0; k < 18; k++) S.rubble.push({ x: rnd(x0 + 16, x1 - 16), y: rnd(y0 + 16, y1 - 16), w: rnd(30, 70), h: rnd(24, 54), rot: rnd(-0.8, 0.8), col: (Math.random() * 3) | 0 });
@@ -17192,7 +17254,7 @@ function castSpawn(b, bi, f, A, p) {
 const cornerStoreArt = A.cornerStore || null, cornerStoreAtlas = new Image(); let cornerStoreDirty = false;
 cornerStoreAtlas.onload = () => { cornerStoreDirty = true; }; if (cornerStoreArt?.src) cornerStoreAtlas.src = cornerStoreArt.src;
 const cornerStoreReady = () => !!cornerStoreArt && cornerStoreAtlas.complete && cornerStoreAtlas.naturalWidth > 0;
-function refreshCornerStore() { if (!cornerStoreDirty || !S || typeof mapC === 'undefined' || !mapC) return; const layer = CUR_F; try { setLayer(0); requestMapRebuild(); S.floorC = {}; cornerStoreDirty = false; } finally { setLayer(layer); } }
+function refreshCornerStore() { if (!cornerStoreDirty || !S || typeof mapC === 'undefined' || !mapC) return; const layer = CUR_F; try { setLayer(0); requestMapRebuild(); invalidateFloorCanvases(); cornerStoreDirty = false; } finally { setLayer(layer); } }
 function cornerStoreBlit(x, name, dx, by) { const r = cornerStoreArt.frames[name]?.rect; if (!r) return false; x.imageSmoothingEnabled = false; x.drawImage(cornerStoreAtlas, ...r, Math.round(dx), Math.round(by - r[3] * 1.5), r[2] * 1.5, r[3] * 1.5); return true; }
 const STORE_SIGN = /편의점|마트|슈퍼|시장|상회/;
 // 이 칸이 편의점 층 실내인가 (지금 그리는 층 CUR_F)
@@ -18851,12 +18913,13 @@ const cpReady = () => !!(CP && CP.si === STAGE_I && CP.diff === DKEY && cpOn());
 function loadCheckpoint() {
   if (!cpReady()) return false;
   initAudio();
+  invalidateFloorCanvases();
   CP.used++; S = cloneDeep(CP.S); S.stats.cpUsed = CP.used; S.timers = []; S.vfx=[]; S.amb = null; S.killWait = null; S.guards.forEach(g => { g.yank = false; g.eyeWatching=false; g.sightAt=-9; g.sightFl=g.sightZ=null; g.doomed = false; g.guardExit = false; g.aim = 0; });  // 예약 동작·끌어들이는 중은 이어 가지 않는다 (함수가 옛 상태를 붙잡고 있다)
   syncDisguiseKnowledge(); // Drop legacy local-witness flags; preserve completed reports and each witness's memory.
   syncSewerCheckpoint();
   restoreTargetWardrobes();
   CP.grids.forEach((g, f) => { const dst = f ? GF[f] : G0; if (!g || !dst) return; for (let y = 0; y < g.length; y++) for (let x = 0; x < g[y].length; x++) dst[y][x] = g[y][x]; });
-  S.props=(S.props||[]).filter(p=>!p.outfit);restoreUniformDonors();moveStageFixtures(STAGE, G0, true); restoreContractLayout(); restorePhysicalLayout(); installRoomPatches(STAGE,true);installStageFurniture(STAGE,true);syncSurfaceObjects();syncDiningLayout();syncServiceRoomLight();S.floorC={};
+  S.props=(S.props||[]).filter(p=>!p.outfit);restoreUniformDonors();moveStageFixtures(STAGE, G0, true); restoreContractLayout(); restorePhysicalLayout(); installRoomPatches(STAGE,true);installStageFurniture(STAGE,true);syncSurfaceObjects();syncDiningLayout();syncServiceRoomLight();invalidateFloorCanvases();
   robBuild(); repairRoofLanding(); syncDynamicTurf(); stairsInit(); initAssassinSkills(); applyWorldPolicy(); lvlInit(); syncCameraLayout(); syncOutdoorLamps(); restoreRoomFinishOrigins(); syncWorkLights(); syncOccupiedLights(true); syncRoomSwitches(); initRoomFinish(); refreshLightMasks(); syncMissionProgress(); checkObjective();  // 구버전 위치·경계·표적 완료 판정을 현재 기준과 맞춘다
   if(!abilityOn('ambush')&&concealedAttackSource()){const P=S.player;if(P.grabIn?.g.state==='CAPTIVE')P.grabIn.g.state='RETURN';P.grabIn=null;P.lunge=null;P.attackQueue=null;}
   if(!abilityOn('reach')){S.player.lunge=null;if(S.player.grabIn&&dist(S.player.x,S.player.y,S.player.grabIn.g.x,S.player.grabIn.g.y)>MELEE_CONTACT){S.player.grabIn=null;S.player.attackQueue=null;}}
@@ -23548,11 +23611,14 @@ function drawDynamicLightFields(c,fl){
 function invalidateLightRegion(fl,tx,ty){
  const previous=CUR_F;try{setLayer(fl);
   for(const l of S.lamps)if(flOf(l)===fl&&dist(l.x,l.y,tc(tx),tc(ty))<l.r+TILE)rebuildLampPolygon(l);
-  for(const key in lightCache)if(lightCache[key].floor===fl)delete lightCache[key];
+  invalidateStaticLightCache(fl);
  }finally{setLayer(previous);}
 }
 
 const LIGHTQ = 4, lightCache = {};
+function invalidateStaticLightCache(floor=null){
+ for(const[key,value]of Object.entries(lightCache))if(floor==null||value.floor===floor){releaseCanvas(value.c);delete lightCache[key];}
+}
 let lampFieldCache=new WeakMap();
 function lightArtSignature(){return[officeReady(),purchasedPropsReady(),purchasedReady(),freeCityReady(),!!propAtlas.naturalWidth].map(Number).join('');}
 function cachedLampField(l){
@@ -26394,7 +26460,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // Optional inspection and regression-test bridge. Installed after boot.
 function installGameApi() {
   window.__game = {
-    guideFull,infoTag,drawBadge,
+    guideFull,infoTag,drawBadge,renderCacheInfo,
     setMusic,updateMusicMix,audioInfo:()=>({key:musicKey,wanted:wantedMusic,recorded:!!musicSrc?._recorded,effects:Object.keys(SB).length,loaded:Object.keys(SCORE),pending:Object.keys(scorePending),failed:[...scoreFailed],volume:musicVolume,duck:musicDuck,bus:musicGain?.gain.value,master:master?.gain.value,muted,context:AC?.state,duration:musicSrc?.buffer.duration}),
     startLoot,updatePick,nearLoot,lootLockpickPlan,itemObjectiveBlock,updateDispatchFault,startDispatchFault,
     corpseRestPose,pairedRestShift,drawOfficeSurfaceDress,fitSkillBoard,TAKEDOWN_BEATS,takedownBeats,drawPurchasedRoofHouse,releasePairCombat,followupWindow,

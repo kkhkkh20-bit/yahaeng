@@ -138,8 +138,16 @@
       "group": "layout_restore"
     },
     {
+      "path": "runtime/canvas_cache.js",
+      "group": "runtime"
+    },
+    {
       "path": "30_state.js",
       "group": "state"
+    },
+    {
+      "path": "render/map_cache.js",
+      "group": "render"
     },
     {
       "path": "35_light_noise.js",

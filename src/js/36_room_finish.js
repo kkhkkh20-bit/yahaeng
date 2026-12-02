@@ -1,7 +1,7 @@
 // A single authored office is the free-asset lighting pilot. All art is 2D at runtime.
 const roomArt={};
 for(const[key,a]of Object.entries(window.__ROOM_ART__||{})){
- const img=new Image();roomArt[key]={...a,img};img.onload=()=>{if(S?.roomFinish)S.floorC={};};img.src=a.src;
+ const img=new Image();roomArt[key]={...a,img};img.onload=()=>{if(S?.roomFinish)invalidateFloorCanvases();};img.src=a.src;
 }
 function roomArtDraw(x,key,px,py,alpha=1,scale=1){
  const a=roomArt[key];if(!a?.img.complete||!a.img.naturalWidth)return false;
@@ -33,7 +33,7 @@ function initRoomFinish(){
   if(w.fl!==fl||bldAt(w.tx,w.ty)!==b)continue;
   w.roomFinish=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>within(w.tx+dx,w.ty+dy));
  }
- setLayer(L0);LG=null;for(const key in lightCache)delete lightCache[key];S.floorC={};refreshBodyLighting();
+ setLayer(L0);LG=null;invalidateStaticLightCache();invalidateFloorCanvases();refreshBodyLighting();
 }
 function roomFinishFurnKey(it){
  if(STAGE.firstSteps&&it.fl===0){const kind={desk2:'desk',chairD:'chair',cab:'cab'}[it.t];if(kind)return kind+'-'+(it.r||0);}

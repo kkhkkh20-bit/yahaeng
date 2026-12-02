@@ -122,7 +122,7 @@ function buildingCollapse(b) {
   const P = S.player; if (P.x > x0 - 10 && P.x < x1 + 10 && P.y > y0 - 10 && P.y < y1 + 10) { P.fl = 0; P.z = 0; setLayer(0); P.hurtT = 0; hurtPlayer(null, '무너진 건물에 깔렸다.'); }
   // 땅이 되고(벽 칸이 사라진다) 잔해 더미가 덮는다
   for (let ty = b.y0; ty <= b.y1; ty++) for (let tx = b.x0; tx <= b.x1; tx++) { if (!inMap(tx, ty)) continue; const row = G0[ty]; if (typeof row === 'string') G0[ty] = row.substring(0, tx) + '.' + row.substring(tx + 1); else row[tx] = '.'; }  // 1층 지도(G0)만 바꾼다
-  b.vacant = true; if (b.dropRoof) b.dropRoof(); b._facade = null;
+  b.vacant = true; if (b.dropRoof) b.dropRoof(); releaseCanvas(b._facade?.c);b._facade = null;
   if (mapC && mapC.lazy) { const T = BIG_T; for (let j = Math.floor(y0 / T); j <= Math.floor(y1 / T); j++) for (let i = Math.floor(x0 / T); i <= Math.floor(x1 / T); i++) { const k = j * mapC.nx + i, t = mapC.tiles[k]; if (t) { t.width = t.height = 0; mapC.tiles[k] = null; const li = mapC.live.indexOf(k); if (li >= 0) mapC.live.splice(li, 1); } } }
   if (typeof miniBase !== 'undefined') miniBase = null;
   for (let k = 0; k < 18; k++) S.rubble.push({ x: rnd(x0 + 16, x1 - 16), y: rnd(y0 + 16, y1 - 16), w: rnd(30, 70), h: rnd(24, 54), rot: rnd(-0.8, 0.8), col: (Math.random() * 3) | 0 });
