@@ -3073,7 +3073,7 @@ body.touch #hud #quickItems output{border-radius:2px;color:#f5dfb3;background:#1
       <button class="ghost" id="btnNewCampaign" type="button" hidden>처음부터 시작</button>
     </nav>
   </div>
-  <footer class="title-footer"><span>잠입 · 암살 · 추적</span><span>v267 · 2026-11-14</span></footer>
+  <footer class="title-footer"><span>잠입 · 암살 · 추적</span><span>v267 · 2026-12-16</span></footer>
 </div>
 
 <dialog id="caseBoard" aria-labelledby="caseBoardTitle"><header class="case-board-head"><div><small>작전 목표 · 금성회 해체</small><h2 id="caseBoardTitle">끊어진 보고선</h2><p id="casePressure"></p></div><button type="button" id="btnCaseClose" aria-label="조직도 닫기">닫기 ×</button></header><div class="case-board-body"><div id="caseHierarchy" aria-label="금성회 간부 조직도"></div><aside id="caseDetail" aria-live="polite"></aside></div><footer><span id="caseProgress"></span><small>간부 처치 → 새 단서 → 상급자 신원과 동선 확인</small></footer></dialog>
@@ -3191,7 +3191,7 @@ body.touch #hud #quickItems output{border-radius:2px;color:#f5dfb3;background:#1
       <button class="pz-big" id="btnRestart2" type="button">처음부터</button>
       <button class="pz-big" id="btnMenu2" type="button">의뢰 선택</button>
       <button class="pz-big" id="btnSet2" type="button">설정</button>
-      <small class="fx-sub" id="pauseVersion">v267 · 2026-11-14</small>
+      <small class="fx-sub" id="pauseVersion">v267 · 2026-12-16</small>
     </div>
     <div class="pz-side">
       <div class="pz-todo"><small>추적할 의뢰 목표</small><div id="missionGoals"></div></div>
@@ -20898,7 +20898,7 @@ function olMug(g) {
     if (g.beg) { olRudeEnd(g, true); after(0.6, () => evFlee(g, P.x, P.y, 14)); return; }
     if (olSeen(P.x, P.y, 260, g)) { addWanted(1, '행인 돈을 뺏는 걸 봤다'); addRep(evDist(P.x, P.y), -2); }
     after(0.7, () => { if (npcAlive(g)) civPanic(g, P.x, P.y, 16); });
-    after(15, () => { if (g.state !== 'DEAD' && g.state !== 'CAPTIVE' && !S.over && STAGE.cityLife) { addWanted(1, '털린 행인이 신고했다'); S.wantSpot = { x: g.x, y: g.y }; } });   // 15초 안에 입을 막지 않으면
+    after(15, () => { if (g.state !== 'DEAD' && g.state !== 'CAPTIVE' && !S.over && STAGE.cityLife) { addWanted(1, '털린 행인이 신고했다'); S.wantSpot = { x: g.x, y: g.y, fl: flOf(g), z: 0 }; } });   // 15초 안에 입을 막지 않으면
     return;
   }
   if (tough || Math.random() < 0.3) { gsay(g, olPick(OL_LINES.fight, n0), 1.8); if (!g.fist && !g.routeQ) g.routeQ = g.route; g.fist = true; g.fistT = S.t + 0.4; return; }
@@ -20916,7 +20916,7 @@ function olWallet(c) {
   const P = S.player; if (c.wallet) return; c.wallet = true; olPose('crouch', 1.1, Math.atan2(c.y - P.y, c.x - P.x)); play('cloth', 0.5);
   after(1.1, () => { const g = c.g, n = g && !g.robbed ? olWealth(g) : 0; if (g) g.robbed = true;
     if (n) { olCash(n, c.ko ? '기절한 사람 주머니' : '쓰러진 사람 지갑'); if (typeof fstat === 'function') fstat('wallets'); } else toast('빈 지갑이다', 1.2);
-    if (!g?.rude && olSeen(c.x, c.y, 220)) addWanted(1, '쓰러진 사람 주머니를 뒤졌다'); });
+    if (!g?.rude && !g?.wasRude && olSeen(c.x, c.y, 220)) addWanted(1, '쓰러진 사람 주머니를 뒤졌다'); });
 }
 
 // ---- 시비꾼
@@ -20934,7 +20934,7 @@ function olRudeUpdate(dt) {
   const P = S.player; if (S.olRudeNext == null) S.olRudeNext = S.t + 40 + Math.random() * 30;
   let g = S.olRude;
   if (!g) { if (S.t < S.olRudeNext) return; g = olRudePick(); if (!g) { S.olRudeNext = S.t + 8; return; }
-    S.olRude = g; g.rude = { t0: S.t, ph: 'come', n: (S.olN = (S.olN || 0) + 1), said: 0 }; g.rudeDone = true; g.routeQ = g.route; g.bhpMax = Math.max(g.bhpMax || 0, 4); g.bhp = null; g.evt = 'rude'; g.chat = null; setIcon(g, '!'); }
+    S.olRude = g; g.rude = { t0: S.t, ph: 'come', n: (S.olN = (S.olN || 0) + 1), said: 0 }; g.rudeDone = true; g.wasRude = true; g.routeQ = g.route; g.bhpMax = Math.max(g.bhpMax || 0, 4); g.bhp = null; g.evt = 'rude'; g.chat = null; setIcon(g, '!'); }
   const R = g.rude; if (!R) { S.olRude = null; return; }
   if (!npcAlive(g)) {   // 쓰러졌다: 혼쭐 (주변이 반긴다)
     if (typeof fstat === 'function') fstat('rudeTaught'); evBanner('시비꾼 참교육', '#9fe0b0'); olCheer(g); g.rude = null; g.beg = false; S.olRude = null; S.olRudeNext = S.t + 60 + Math.random() * 40; return; }
@@ -21079,10 +21079,11 @@ function karmaTierChange(t0, t1) {
 }
 function karmaFromStat(k, n) { const d = KARMA_STAT[k]; if (d && n > 0) karmaAdd(d); }
 // 쓰러진 사람을 보고: 누구였나 (악당·조직원 ↔ 죄 없는 사람·경찰)
-function karmaCriminal(g) { return !!g && (g.assailant || g.knifeman || g.skReal || g.rude || g === S.hit?.g || g.target || g.fac && g.fac !== 'P' && !g.civ || (typeof villainOf === 'function' && villainOf(g))); }
+function karmaCriminal(g) { return !!g && (g.assailant || g.knifeman || g.skReal || g.rude || g.wasRude || g === S.hit?.g || g.target || g.fac && g.fac !== 'P' && !g.civ || (typeof villainOf === 'function' && villainOf(g))); }
 function karmaCorpses() {
   const C = S.corpses || []; let i = S.kmCi || 0; if (i > C.length) i = 0;
-  for (; i < C.length; i++) { const c = C[i], g = c.g; if (!g || c.by || c.kmBy || c.kmSeen) continue; c.kmSeen = true;   // 조직끼리·경찰이 쓰러뜨린 건 내 일이 아니다
+  for (; i < C.length; i++) { const c = C[i], g = c.g; if (!g || c.by || c.kmBy || c.kmSeen || g.downBy && g.downBy !== 'me') continue;   /* 47zq: 연쇄살인 피해자·추격 차에 치인 사람·이송 중 숨진 환자는 내가 한 일이 아니다 */ c.kmSeen = true;   // 조직끼리·경찰이 쓰러뜨린 건 내 일이 아니다
+    if (g.wasRude && !g.assailant && !g.knifeman) { if (!c.ko) karmaAdd(-6); continue; }   // 시비꾼: 혼내 준 건 괜찮지만 죽인 건 지나쳤다
     if (karmaCriminal(g)) { if (g.assailant || g.knifeman || g.skReal) karmaAdd(c.ko ? 4 : 3); continue; }
     if (g.police) karmaAdd(c.ko ? -2 : -6); else if (c.civ || g.staff) karmaAdd(c.ko ? -2 : -6); }
   S.kmCi = i;
