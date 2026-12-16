@@ -34,10 +34,11 @@ function karmaTierChange(t0, t1) {
 }
 function karmaFromStat(k, n) { const d = KARMA_STAT[k]; if (d && n > 0) karmaAdd(d); }
 // 쓰러진 사람을 보고: 누구였나 (악당·조직원 ↔ 죄 없는 사람·경찰)
-function karmaCriminal(g) { return !!g && (g.assailant || g.knifeman || g.skReal || g.rude || g === S.hit?.g || g.target || g.fac && g.fac !== 'P' && !g.civ || (typeof villainOf === 'function' && villainOf(g))); }
+function karmaCriminal(g) { return !!g && (g.assailant || g.knifeman || g.skReal || g.rude || g.wasRude || g === S.hit?.g || g.target || g.fac && g.fac !== 'P' && !g.civ || (typeof villainOf === 'function' && villainOf(g))); }
 function karmaCorpses() {
   const C = S.corpses || []; let i = S.kmCi || 0; if (i > C.length) i = 0;
-  for (; i < C.length; i++) { const c = C[i], g = c.g; if (!g || c.by || c.kmBy || c.kmSeen) continue; c.kmSeen = true;   // 조직끼리·경찰이 쓰러뜨린 건 내 일이 아니다
+  for (; i < C.length; i++) { const c = C[i], g = c.g; if (!g || c.by || c.kmBy || c.kmSeen || g.downBy && g.downBy !== 'me') continue;   /* 47zq: 연쇄살인 피해자·추격 차에 치인 사람·이송 중 숨진 환자는 내가 한 일이 아니다 */ c.kmSeen = true;   // 조직끼리·경찰이 쓰러뜨린 건 내 일이 아니다
+    if (g.wasRude && !g.assailant && !g.knifeman) { if (!c.ko) karmaAdd(-6); continue; }   // 시비꾼: 혼내 준 건 괜찮지만 죽인 건 지나쳤다
     if (karmaCriminal(g)) { if (g.assailant || g.knifeman || g.skReal) karmaAdd(c.ko ? 4 : 3); continue; }
     if (g.police) karmaAdd(c.ko ? -2 : -6); else if (c.civ || g.staff) karmaAdd(c.ko ? -2 : -6); }
   S.kmCi = i;

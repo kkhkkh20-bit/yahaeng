@@ -60,7 +60,7 @@ function olMug(g) {
     if (g.beg) { olRudeEnd(g, true); after(0.6, () => evFlee(g, P.x, P.y, 14)); return; }
     if (olSeen(P.x, P.y, 260, g)) { addWanted(1, '행인 돈을 뺏는 걸 봤다'); addRep(evDist(P.x, P.y), -2); }
     after(0.7, () => { if (npcAlive(g)) civPanic(g, P.x, P.y, 16); });
-    after(15, () => { if (g.state !== 'DEAD' && g.state !== 'CAPTIVE' && !S.over && STAGE.cityLife) { addWanted(1, '털린 행인이 신고했다'); S.wantSpot = { x: g.x, y: g.y }; } });   // 15초 안에 입을 막지 않으면
+    after(15, () => { if (g.state !== 'DEAD' && g.state !== 'CAPTIVE' && !S.over && STAGE.cityLife) { addWanted(1, '털린 행인이 신고했다'); S.wantSpot = { x: g.x, y: g.y, fl: flOf(g), z: 0 }; } });   // 15초 안에 입을 막지 않으면
     return;
   }
   if (tough || Math.random() < 0.3) { gsay(g, olPick(OL_LINES.fight, n0), 1.8); if (!g.fist && !g.routeQ) g.routeQ = g.route; g.fist = true; g.fistT = S.t + 0.4; return; }
@@ -78,7 +78,7 @@ function olWallet(c) {
   const P = S.player; if (c.wallet) return; c.wallet = true; olPose('crouch', 1.1, Math.atan2(c.y - P.y, c.x - P.x)); play('cloth', 0.5);
   after(1.1, () => { const g = c.g, n = g && !g.robbed ? olWealth(g) : 0; if (g) g.robbed = true;
     if (n) { olCash(n, c.ko ? '기절한 사람 주머니' : '쓰러진 사람 지갑'); if (typeof fstat === 'function') fstat('wallets'); } else toast('빈 지갑이다', 1.2);
-    if (!g?.rude && olSeen(c.x, c.y, 220)) addWanted(1, '쓰러진 사람 주머니를 뒤졌다'); });
+    if (!g?.rude && !g?.wasRude && olSeen(c.x, c.y, 220)) addWanted(1, '쓰러진 사람 주머니를 뒤졌다'); });
 }
 
 // ---- 시비꾼
@@ -96,7 +96,7 @@ function olRudeUpdate(dt) {
   const P = S.player; if (S.olRudeNext == null) S.olRudeNext = S.t + 40 + Math.random() * 30;
   let g = S.olRude;
   if (!g) { if (S.t < S.olRudeNext) return; g = olRudePick(); if (!g) { S.olRudeNext = S.t + 8; return; }
-    S.olRude = g; g.rude = { t0: S.t, ph: 'come', n: (S.olN = (S.olN || 0) + 1), said: 0 }; g.rudeDone = true; g.routeQ = g.route; g.bhpMax = Math.max(g.bhpMax || 0, 4); g.bhp = null; g.evt = 'rude'; g.chat = null; setIcon(g, '!'); }
+    S.olRude = g; g.rude = { t0: S.t, ph: 'come', n: (S.olN = (S.olN || 0) + 1), said: 0 }; g.rudeDone = true; g.wasRude = true; g.routeQ = g.route; g.bhpMax = Math.max(g.bhpMax || 0, 4); g.bhp = null; g.evt = 'rude'; g.chat = null; setIcon(g, '!'); }
   const R = g.rude; if (!R) { S.olRude = null; return; }
   if (!npcAlive(g)) {   // 쓰러졌다: 혼쭐 (주변이 반긴다)
     if (typeof fstat === 'function') fstat('rudeTaught'); evBanner('시비꾼 참교육', '#9fe0b0'); olCheer(g); g.rude = null; g.beg = false; S.olRude = null; S.olRudeNext = S.t + 60 + Math.random() * 40; return; }
