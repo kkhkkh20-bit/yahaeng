@@ -592,6 +592,7 @@ function castRay(x, y, ang, max, ign) {
 }
 function los(x0, y0, x1, y1, ign) { const d = dist(x0, y0, x1, y1); if (d < 2) return true; return castRay(x0, y0, Math.atan2(y1 - y0, x1 - x0), d, ign) >= d - 1; }
 
+let ASTAR_BUF = null;
 function astar(sx, sy, gx, gy, solidAt = solidAtG, extra = null) {  // extra: 칸마다 더하는 걸음 비용 (Uint8Array, 자유 모드 무단횡단 막기)
   if (solidAt(gx, gy)) {
     let best = null;
@@ -599,14 +600,21 @@ function astar(sx, sy, gx, gy, solidAt = solidAtG, extra = null) {  // extra: �
     if (!best) return [];
     gx = best[0]; gy = best[1];
   }
-  const N = MW * MH, gS = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
+  // 열린 칸: 이진 힙. 순서는 예전 줄 훑기와 같다 — f가 같으면 그 칸이 처음 열린 순서가 먼저 (경로가 바뀌지 않는다)
+  // 배열은 판 크기가 같으면 다시 쓴다 (매번 6만 칸짜리 배열 셋을 새로 만들던 것)
+  const N = MW * MH; if (!ASTAR_BUF || ASTAR_BUF.n !== N) ASTAR_BUF = { n: N, gS: new Float32Array(N), from: new Int32Array(N), closed: new Uint8Array(N), seq: new Int32Array(N) };
+  const { gS, from, closed, seq } = ASTAR_BUF; gS.fill(1e9); from.fill(-1); closed.fill(0); seq.fill(-1);
   const startI = sy * MW + sx, goal = gy * MW + gx;
-  const open = [startI]; gS[startI] = 0;
   const h = i => { const x = i % MW, y = (i / MW) | 0; const dx = Math.abs(x - gx), dy = Math.abs(y - gy); return Math.max(dx, dy) + 0.41 * Math.min(dx, dy); };
-  while (open.length) {
-    let bi = 0, bf = 1e9;
-    for (let k = 0; k < open.length; k++) { const f = gS[open[k]] + h(open[k]); if (f < bf) { bf = f; bi = k; } }
-    const cur = open[bi]; open.splice(bi, 1);
+  const hf = [], hs = [], hi = []; let nseq = 0;   // 힙: f · 처음 열린 순서 · 칸
+  const less = (a, b) => hf[a] < hf[b] || (hf[a] === hf[b] && hs[a] < hs[b]);
+  const swap = (a, b) => { let t = hf[a]; hf[a] = hf[b]; hf[b] = t; t = hs[a]; hs[a] = hs[b]; hs[b] = t; t = hi[a]; hi[a] = hi[b]; hi[b] = t; };
+  const push = i => { if (seq[i] < 0) seq[i] = nseq++; let k = hf.length; hf.push(gS[i] + h(i)); hs.push(seq[i]); hi.push(i); while (k > 0) { const p = (k - 1) >> 1; if (!less(k, p)) break; swap(k, p); k = p; } };
+  const pop = () => { const top = hi[0], n = hf.length - 1; if (n > 0) { hf[0] = hf[n]; hs[0] = hs[n]; hi[0] = hi[n]; } hf.pop(); hs.pop(); hi.pop();
+    let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < n && less(l, m)) m = l; if (r < n && less(r, m)) m = r; if (m === k) break; swap(k, m); k = m; } return top; };
+  gS[startI] = 0; push(startI);
+  while (hf.length) {
+    const cur = pop();
     if (cur === goal) break;
     if (closed[cur]) continue; closed[cur] = 1;
     const cx = cur % MW, cy = (cur / MW) | 0;
@@ -616,7 +624,7 @@ function astar(sx, sy, gx, gy, solidAt = solidAtG, extra = null) {  // extra: �
       if (o[0] && o[1] && (solidAt(cx + o[0], cy) || solidAt(cx, cy + o[1]))) continue;
       const ni = ny * MW + nx; if (closed[ni]) continue;
       const ng = gS[cur] + (o[0] && o[1] ? 1.414 : 1) + (extra ? extra[ny * MW + nx] : 0);
-      if (ng < gS[ni]) { gS[ni] = ng; from[ni] = cur; open.push(ni); }
+      if (ng < gS[ni]) { gS[ni] = ng; from[ni] = cur; push(ni); }
     }
   }
   if (from[goal] < 0 && goal !== startI) return [];
