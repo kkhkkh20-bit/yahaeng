@@ -1,0 +1,14 @@
+{
+  "warm": true,
+  "before": {
+    "floorImages": 12,
+    "floorBytes": 12745728,
+    "roofImages": 3,
+    "cache": null
+  },
+  "after": {
+    "oldFloorsAlive": 12,
+    "oldRoofsAlive": 3
+  },
+  "errors": []
+}

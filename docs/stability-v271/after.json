@@ -1,0 +1,131 @@
+{
+  "roofTraversalFixture": {
+    "rows": [
+      {
+        "visited": 30,
+        "roofPropImages": 24,
+        "roofPropRGBABytes": 16275456,
+        "reported": {
+          "maps": {
+            "pixels": 3145728,
+            "bytes": 12582912
+          },
+          "floors": {
+            "entries": 0,
+            "pixels": 0,
+            "bytes": 0,
+            "maxPixels": 8388608,
+            "maxEntries": 8
+          },
+          "roofs": 32,
+          "roofProps": {
+            "entries": 24,
+            "pixels": 4068864,
+            "bytes": 16275456,
+            "maxPixels": 4194304,
+            "maxEntries": 24
+          },
+          "facades": 6
+        }
+      },
+      {
+        "visited": 60,
+        "roofPropImages": 24,
+        "roofPropRGBABytes": 13510656,
+        "reported": {
+          "maps": {
+            "pixels": 3145728,
+            "bytes": 12582912
+          },
+          "floors": {
+            "entries": 0,
+            "pixels": 0,
+            "bytes": 0,
+            "maxPixels": 8388608,
+            "maxEntries": 8
+          },
+          "roofs": 60,
+          "roofProps": {
+            "entries": 24,
+            "pixels": 3377664,
+            "bytes": 13510656,
+            "maxPixels": 4194304,
+            "maxEntries": 24
+          },
+          "facades": 6
+        }
+      },
+      {
+        "visited": 90,
+        "roofPropImages": 19,
+        "roofPropRGBABytes": 15916032,
+        "reported": {
+          "maps": {
+            "pixels": 3145728,
+            "bytes": 12582912
+          },
+          "floors": {
+            "entries": 0,
+            "pixels": 0,
+            "bytes": 0,
+            "maxPixels": 8388608,
+            "maxEntries": 8
+          },
+          "roofs": 70,
+          "roofProps": {
+            "entries": 19,
+            "pixels": 3979008,
+            "bytes": 15916032,
+            "maxPixels": 4194304,
+            "maxEntries": 24
+          },
+          "facades": 6
+        }
+      }
+    ],
+    "firstDiscarded": true,
+    "rebuilt": true,
+    "warm": true,
+    "propsAliveAfterSceneChange": 0
+  },
+  "paused": {
+    "frames": 0,
+    "drawMs": 0,
+    "gameTimeAdvanced": 0,
+    "cameraUnchanged": true
+  },
+  "skillsOverlay": {
+    "frames": 0,
+    "drawMs": 0,
+    "gameTimeAdvanced": 0,
+    "cameraUnchanged": true
+  },
+  "resize": {
+    "frames": 1,
+    "width": 844,
+    "height": 390
+  },
+  "afterResize": {
+    "frames": 0,
+    "drawMs": 0,
+    "gameTimeAdvanced": 0,
+    "cameraUnchanged": true
+  },
+  "lateArt": {
+    "frames": 1,
+    "gameTimeAdvanced": 0
+  },
+  "afterLateArt": {
+    "frames": 0,
+    "drawMs": 0,
+    "gameTimeAdvanced": 0,
+    "cameraUnchanged": true
+  },
+  "resumed": {
+    "frames": 47,
+    "drawMs": 370.50000000279397,
+    "gameTimeAdvanced": 1.0367000000000042,
+    "cameraUnchanged": false
+  },
+  "errors": []
+}

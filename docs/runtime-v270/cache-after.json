@@ -1,0 +1,28 @@
+{
+  "warm": true,
+  "before": {
+    "floorImages": 8,
+    "floorBytes": 8644608,
+    "roofImages": 3,
+    "cache": {
+      "maps": {
+        "pixels": 3145728,
+        "bytes": 12582912
+      },
+      "floors": {
+        "entries": 8,
+        "pixels": 2161152,
+        "bytes": 8644608,
+        "maxPixels": 8388608,
+        "maxEntries": 8
+      },
+      "roofs": 7,
+      "facades": 6
+    }
+  },
+  "after": {
+    "oldFloorsAlive": 0,
+    "oldRoofsAlive": 0
+  },
+  "errors": []
+}

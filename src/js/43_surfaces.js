@@ -65,5 +65,5 @@ function syncServiceRoomLight(){
     for(let i=0;i<180;i++){const a=i/180*TAU,r=Math.min(l.r,castRay(x,y,a,l.r)+20);l.poly.push(x+Math.cos(a)*r,y+Math.sin(a)*r);}
     S.lamps.push(l);added=true;
   }
-  setLayer(L0);if(added){LG=null;for(const k in lightCache)delete lightCache[k];}
+  setLayer(L0);if(added){LG=null;invalidateStaticLightCache();}
 }

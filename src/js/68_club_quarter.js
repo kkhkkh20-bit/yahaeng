@@ -1,7 +1,7 @@
 // One authored visual sample: club, entrance and service lane. Geometry is the
 // existing collision grid; no invisible doors, cover or decorative obstacles.
 const QUARTER=window.__QUARTER__||{},quarterImages={};
-for(const [name,a]of Object.entries(QUARTER))quarterImages[name]={...a,img:Object.assign(new Image(),{src:a.src})};
+for(const [name,a]of Object.entries(QUARTER))quarterImages[name]={...a,img:Object.assign(createRenderImage(),{src:a.src})};
 function quarterClub(b){return STAGE.id==='m2'&&!!b&&b===BLD[1];}
 function quarterNear(P=S?.player){return !!P&&STAGE.id==='m2'&&!STAGE.tutorial&&P.x>21*TILE&&P.x<39*TILE&&P.y>3*TILE&&P.y<20*TILE;}
 function quarterSprite(x,name,px,py,w,h){

@@ -2,7 +2,7 @@
 // STAGE.river = {y, rows}: 맵 가로 전체에 걸친 강 줄. 그림은 src/art/euljiro/river.webp (tools/import_river_strip.py).
 // 4칸 주기 축대 그림을 이어 깔고, 세로 도로가 지나는 곳은 도로가 그대로 다리가 되며 양옆에 다리 난간을 세운다.
 // 칸 판정(축대·물·난간)은 판 짓기에서 같은 규칙으로 G 에 넣는다 (riverColumn).
-const riverArt=A.cityRiver,riverImg=new Image();
+const riverArt=A.cityRiver,riverImg=createRenderImage();
 if(riverArt)riverImg.src=riverArt.src;
 // 그 칸 열이 강에서 무엇인가: 'road' 다리 위 도로 · 'railL'/'railR' 다리 난간 · 'ladder'/'quay' 축대 (p = 주기 안 열)
 function riverColumn(tx){

@@ -101,6 +101,6 @@ function drawDynamicLightFields(c,fl){
 function invalidateLightRegion(fl,tx,ty){
  const previous=CUR_F;try{setLayer(fl);
   for(const l of S.lamps)if(flOf(l)===fl&&dist(l.x,l.y,tc(tx),tc(ty))<l.r+TILE)rebuildLampPolygon(l);
-  for(const key in lightCache)if(lightCache[key].floor===fl)delete lightCache[key];
+  invalidateStaticLightCache(fl);
  }finally{setLayer(previous);}
 }

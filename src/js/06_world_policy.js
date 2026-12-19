@@ -37,7 +37,7 @@ function restorePhysicalLayout() {
   const layout=PHYSICAL_LAYOUT;if(!layout||layout.id!==STAGE.id)return;
   const within=o=>layout.areas.some(a=>o.x>=a.x0*TILE&&o.x<(a.x1+1)*TILE&&o.y>=a.y0*TILE&&o.y<(a.y1+1)*TILE);
   for(const a of layout.areas)for(let y=a.y0;y<=a.y1;y++)for(let x=a.x0;x<=a.x1;x++)G0[y][x]=a.rows[y-a.y0][x-a.x0];
-  S.zEdges=null; S.floorC={};
+  S.zEdges=null; invalidateFloorCanvases();
   S.carAlarms=(S.carAlarms||[]).filter(o=>!within(o)).concat(cloneDeep(layout.alarms.filter(within)));
   for(const o of [S.player,...S.guards,...S.corpses]){
     if(!within(o)||flOf(o)||o.stashed||o.carried||o.hide)continue;

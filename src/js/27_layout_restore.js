@@ -67,7 +67,7 @@ function restoreContractLayout() {
   for (const k of fresh.keyItems) { const old = S.keyItems.find(o => o.key === k.key); if (old && !old.got) Object.assign(old, k); else if (!old) S.keyItems.push(k); }
   S.exits = fresh.exits;
   if (areas.length) {
-    S.turf = fresh.turf; S.floorC = {}; S.zEdges = null;
+    S.turf = fresh.turf; invalidateFloorCanvases(); S.zEdges = null;
     const wells = S.hides.filter(h => h.type === 'well'); wells.forEach((w, i) => w.next = wells.length > 1 ? wells[(i + 1) % wells.length] : null);
     buildSewers(wells); S_ugC = null;
   }

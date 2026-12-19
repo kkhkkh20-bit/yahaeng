@@ -1,6 +1,6 @@
 // Kenney CC0 fixtures are baked into 2D; no model loading in the game.
 const lightArtImages={};
-for(const [name,a]of Object.entries(window.__LIGHT_ART__||{}))lightArtImages[name]={...a,img:Object.assign(new Image(),{src:a.src})};
+for(const [name,a]of Object.entries(window.__LIGHT_ART__||{}))lightArtImages[name]={...a,img:Object.assign(createRenderImage(),{src:a.src})};
 function drawLightArt(name,x,y,alpha=1,scale=1) {
   const a=lightArtImages[name];if(!a||!a.img.complete||!a.img.naturalWidth)return false;
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.globalAlpha*=alpha;ctx.drawImage(a.img,x+a.ox*scale,y+a.oy*scale,a.w*scale,a.h*scale);ctx.restore();return true;
@@ -22,9 +22,20 @@ function drawOfficeSwitch(l){
  ctx.fillStyle=off?'#35444e':'#9eac9f';ctx.fillRect(side?-1:-2,side?-2:-1,side?2:4,side?4:2);
  ctx.restore();return true;
 }
+const indoorFixtureCache=new WeakMap();
+function indoorFixtures(fl){
+  let c=indoorFixtureCache.get(S);
+  if(!c||c.list!==S.lamps||c.count!==S.lamps.length){
+    c={list:S.lamps,count:S.lamps.length,floors:new Map()};
+    for(const l of S.lamps){if(l.outdoor||l.hearth||!l.fixture)continue;const f=flOf(l);if(!c.floors.has(f))c.floors.set(f,[]);c.floors.get(f).push(l);}
+    indoorFixtureCache.set(S,c);
+  }
+  return c.floors.get(fl)||[];
+}
 function drawIndoorLampFixtures(fl,building=-1) {
-  const controls=new Set(),fixtures=new Set();
-  for(const l of S.lamps){
+  const fixtures=new Set();
+  for(const l of indoorFixtures(fl)){
+    if(!inView(l.fixture.x,l.fixture.y,70))continue;
     if(l.outdoor||l.hearth||flOf(l)!==fl||building>=0&&bldAt(Math.floor(l.x/TILE),Math.floor(l.y/TILE))!==building)continue;
     if(l.roomFinish&&!officeReady())continue;
     const f=l.fixture,fk=f&&f.x+','+f.y;

@@ -38,6 +38,6 @@ function syncWorkLights() {
     });
   });
   setLayer(L0); LG=null; refreshBodyLighting();
-  for (const k in lightCache) delete lightCache[k];
-  S.floorC={};
+  invalidateStaticLightCache();
+  invalidateFloorCanvases();
 }

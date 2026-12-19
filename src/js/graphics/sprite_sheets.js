@@ -22,7 +22,7 @@ const PR_PAL = {
 for (const key of ['samB','samR','hunter']) PR_PAL[key] = [...PR_PAL[key].slice(0,2), ...PR_PAL.sam.slice(2)];
 if (PR && PR.looks) for (let i = 10; i < 20; i++) if (!PR.looks['civ' + i] && PR.looks['civ' + (i - 10)]) PR.looks['civ' + i] = PR.looks['civ' + (i - 10)];   // 자유 모드 새 옷 색(civ10~19)도 같은 체형 실루엣을 쓴다
 PR_PAL.agent=['#e6b38a','#252b39','#2e425f','#252c3b','#171c25','#a1495c'];
-const prImg = PR ? new Image() : null, prVar = {};
+const prImg = PR ? createRenderImage() : null, prVar = {};
 // 시트는 한 장이 가로 9536px(149칸)이라 옷마다 통째로 칠해 두면 한 장에 20MB, 판 하나에 수백 MB가 된다 (휴대폰이 버벅이고 해상도가 떨어지던 원인).
 // 16칸(1024px)짜리 조각으로 나눠, 실제로 그리는 동작이 든 조각만 칠한다. 조각은 휴대폰 그래픽 칩이 다루기 쉬운 크기이기도 하다
 const PR_CH = 16;
@@ -32,7 +32,7 @@ const prClothShade=(s,cls)=>cls<2?s:Math.max(.2,Math.min(1.2,Math.round(s*5)/5))
 let prBase = null;  // { img, w, h, parts: [조각별 분류 캐시] }
 if (PR) { prImg.onload = () => { prBase = { img: prImg, w: prImg.width, h: prImg.height, parts: [] }; }; prImg.src = PR.src; }
 // 주민 체형 변형 시트 (치마·긴 머리·코트·가방·헬멧·덩치·노인): 'civ3@fLong' = 팔레트 civ3 + 체형 fLong
-const spriteSources = createSpriteSources(PR?.bodies);
+const spriteSources = createSpriteSources(PR?.bodies,createRenderImage);
 const prBodies = spriteSources.loaded, prBodyLoads = spriteSources.pending;
 const prLoadBody = bn => spriteSources.load(bn);
 // The heroine is needed for the first lesson. NPC sources belong to the active
@@ -40,12 +40,17 @@ const prLoadBody = bn => spriteSources.load(bn);
 if (PR) { const body=PR.looks?.ninja||'hero';prLoadBody(body);prLoadBody(body+'Motion'); }
 // 조각 하나의 색 분류 (피부·머리·윗옷·바지·신발): 처음 쓸 때 한 번만. 원본 색은 붙잡아 두지 않고 칠할 때마다 그림에서 다시 읽는다 (메모리)
 let prScr = null;
+// One decoded chunk only: classification and recolouring consume the same
+// immutable source pixels back-to-back. Avoid a second GPU readback without
+// retaining every body's full atlas in mobile memory.
+let prReadCache=null;
 function prRead(base, ci) {
+  if(prReadCache?.base===base&&prReadCache.ci===ci)return prReadCache.data;
   const fr = PR.fr, x0 = ci * PR_CH * fr, w = Math.min(PR_CH * fr, base.w - x0), h = base.h; if (w <= 0) return null;
   if (!prScr) { prScr = document.createElement('canvas'); prScr.width = PR_CH * fr; prScr.height = h; }
   if (prScr.height < h) prScr.height = h;
   const x = prScr.getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, prScr.width, prScr.height); x.drawImage(base.img, x0, 0, w, h, 0, 0, w, h);
-  return { w, h, d: x.getImageData(0, 0, w, h).data };
+  const data={w,h,d:x.getImageData(0,0,w,h).data};prReadCache={base,ci,data};return data;
 }
 function prPrepPart(base, ci) {
   if (base.parts[ci]) return base.parts[ci];

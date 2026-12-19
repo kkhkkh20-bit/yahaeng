@@ -38,15 +38,16 @@ function frame(t) {
   { const wb = document.getElementById('btnWhistle'); if (wb && S) wb.classList.toggle('cool', S.whistleT > 0); }
   const pf = window.__pf, t0 = pf ? performance.now() : 0;  // 성능 측정 (__pf 를 켰을 때만)
   if (running && !paused && !S.over && !tactical && !DLG.modal && !hudInspecting()) advanceGameFrame(rawDt);
-  else if(hudInspecting()){moveCamera(dt);updateHUD();}
-  else if (running && DLG.modal && !S.over) { moveCamera(dt); updateHUD(); }
-  else if (tactical) { moveCamera(dt); updateHUD(); }
-  else if (S.over) { for (const n of S.noises) n.t += dt;if(running)moveCamera(dt);S.flash=Math.max(0,S.flash-dt);S.shakeT=Math.max(0,(S.shakeT||0)-dt); }
+  else if(!paused&&hudInspecting()){moveCamera(dt);updateHUD();}
+  else if (!paused && running && DLG.modal && !S.over) { moveCamera(dt); updateHUD(); }
+  else if (!paused && tactical) { moveCamera(dt); updateHUD(); }
+  else if (!paused && S.over) { for (const n of S.noises) n.t += dt;if(running)moveCamera(dt);S.flash=Math.max(0,S.flash-dt);S.shakeT=Math.max(0,(S.shakeT||0)-dt); }
 
   const t1 = pf ? performance.now() : 0;
   syncEpisodeRadio();
-  draw();
-  if (pf) { pf.u.push(t1 - t0); pf.d.push(performance.now() - t1); }
+  const render=worldRenderDemand.needsDraw(paused,S);
+  if(render){draw();worldRenderDemand.didDraw(paused,S);}
+  if (pf) { pf.u.push(t1 - t0); if(render)pf.d.push(performance.now() - t1); }
 }
 // 2초 구간의 중앙값이 두 번 연속 목표의 80% 아래면 해상도를 한 단계 낮춘다.
 // 시트 색칠·초상 같은 한 번짜리 멈칫(스파이크)으로는 낮추지 않는다. 목표 프레임에 가까워진 상태가 세 구간 유지되면 한 번 되돌린다
@@ -62,6 +63,7 @@ function perfWatch(rawDt) {
   else { perfBad = 0; perfGood = 0; }
 }
 function resize() {
+  requestWorldRender();
   DPR = Math.min(dprCap, 2, window.devicePixelRatio || 1);
   W = canvas.clientWidth; H = canvas.clientHeight;
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
@@ -78,7 +80,7 @@ function targetScale() {
   const districtView=STAGE.agentStudy&&isTouch&&H>W*1.3?.80:1;
   return BASE_SCALE * districtView * userZoom * skillViewMul() * (quarterNear(P)?1.08:1) * (P && P.z >= 3 ? 0.8 : P && (P.z || P.jump) ? 0.9 : 1);
 }
-function setZoom(z) { userZoom = clamp(z, 0.75, 1.6); try { localStorage.setItem(STAGE?.agentStudy?'yahaeng.study.zoom':STAGE?.artSlice?'yahaeng.tacticalZoom':'yahaeng.zoom3', String(userZoom)); } catch (e) {} }  // 확대는 표시만 바꾼다. 전체는 전술 지도로
+function setZoom(z) { userZoom = clamp(z, 0.75, 1.6);requestWorldRender(); try { localStorage.setItem(STAGE?.agentStudy?'yahaeng.study.zoom':STAGE?.artSlice?'yahaeng.tacticalZoom':'yahaeng.zoom3', String(userZoom)); } catch (e) {} }  // 확대는 표시만 바꾼다. 전체는 전술 지도로
 function toggleTactical() {
   if (!running || !S || S.over || S.entrySel || paused || DLG.modal || S.keypad) return;
   clearPlayerInput();closeEnvPicker();

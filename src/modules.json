@@ -38,6 +38,10 @@
       "group": "roof_links"
     },
     {
+      "path": "runtime/render_demand.js",
+      "group": "runtime"
+    },
+    {
       "path": "runtime/sprite_sources.js",
       "group": "runtime"
     },
@@ -138,8 +142,16 @@
       "group": "layout_restore"
     },
     {
+      "path": "runtime/canvas_cache.js",
+      "group": "runtime"
+    },
+    {
       "path": "30_state.js",
       "group": "state"
+    },
+    {
+      "path": "render/map_cache.js",
+      "group": "render"
     },
     {
       "path": "35_light_noise.js",

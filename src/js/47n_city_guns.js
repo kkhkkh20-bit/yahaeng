@@ -5,7 +5,7 @@
 // 수류탄: 1.2초 뒤 폭발(havocBlast). 화염병: 떨어진 자리에 8초 불바다 — 들어온 사람에게 불이 붙고 차가 탄다.
 // 통쾌: 2초 안 연속 처치는 '더블! 트리플! 쿼드라!' + 짧은 느린 화면, 총구 불꽃(PixelFX)·탄피·피.
 // 도트 아이템 아틀라스 (src/art/weapons: 총·수류탄·화염병·폭약·조끼·독침·락픽·탄띠·구급약·동전·경찰 헬기)
-const itemArt = A.cityItems, itemAtlas = itemArt ? Object.assign(new Image(), { src: itemArt.src }) : null;
+const itemArt = A.cityItems, itemAtlas = itemArt ? Object.assign(createRenderImage(), { src: itemArt.src }) : null;
 const itemReady = () => !!(itemAtlas && itemAtlas.complete && itemAtlas.naturalWidth);
 // 가운데(x,y) 기준으로 그린다. rot: 라디안, k: 배율
 function drawItem(name, x, y, k = 1, rot = 0, alpha = 1, flipY = false) {

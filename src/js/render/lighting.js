@@ -1,4 +1,7 @@
 const LIGHTQ = 4, lightCache = {};
+function invalidateStaticLightCache(floor=null){
+ for(const[key,value]of Object.entries(lightCache))if(floor==null||value.floor===floor){releaseCanvas(value.c);delete lightCache[key];}
+}
 let lampFieldCache=new WeakMap();
 function lightArtSignature(){return[officeReady(),purchasedPropsReady(),purchasedReady(),freeCityReady(),!!propAtlas.naturalWidth].map(Number).join('');}
 function cachedLampField(l){

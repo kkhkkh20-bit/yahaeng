@@ -1,6 +1,6 @@
 // Owned Office Interior variants at one native pixel scale. This module dresses
 // existing furniture/wall cells only; it creates no objects, colliders or goals.
-const purchasedPropsArt=A.purchasedProps||null,purchasedPropsAtlas=new Image();
+const purchasedPropsArt=A.purchasedProps||null,purchasedPropsAtlas=createRenderImage();
 let purchasedPropsDirty=false;
 purchasedPropsAtlas.onload=()=>{purchasedPropsDirty=true;};
 if(purchasedPropsArt?.src)purchasedPropsAtlas.src=purchasedPropsArt.src;
@@ -12,7 +12,7 @@ function purchasedPropBlit(c,name,x,y,scale=1.5){
 }
 function refreshPurchasedProps(){
  if(!purchasedPropsDirty||!S||!mapC)return;
- const layer=CUR_F;try{setLayer(0);requestMapRebuild();S.floorC={};miniBase=null;purchasedPropsDirty=false;}finally{setLayer(layer);}
+ const layer=CUR_F;try{setLayer(0);requestMapRebuild();invalidateFloorCanvases();miniBase=null;purchasedPropsDirty=false;}finally{setLayer(layer);}
 }
 function purchasedPropCargoBounds(tx,ty){
  const key='cargoStable'+(((tx*7+ty*13)%3+3)%3),r=purchasedPropFrame(key);if(!r)return null;

@@ -1,0 +1,265 @@
+/* 야행 · interface finish. Live type and quiet materials; existing game geometry wins. */
+:root{--finish-paper:#eae2ce;--finish-muted:#b4c2c7;--finish-line:#526974;--finish-ground:#0c1620;--finish-panel:#111e29;--finish-focus:#e0b98a}
+:is(#intro,#skillScreen,#help,#brief,#pause,#end,#caseBoard,#briefInfo,#newCampaignDialog){font-family:var(--f-body);color:var(--finish-paper);-webkit-font-smoothing:antialiased}
+:is(#skillScreen,#help,#brief,#pause,#end,#caseBoard,#briefInfo) button{font-size:13px;letter-spacing:0;line-height:1.5}
+:is(#intro,#skillScreen,#help,#brief,#pause,#end,#caseBoard,#briefInfo) button:focus-visible{outline:2px solid var(--finish-focus);outline-offset:4px}
+:is(#skillScreen,#help,#brief,#pause,#end,#caseBoard,#briefInfo) :is(p,small){text-wrap:pretty}
+/* The campaign owns the filled action; the open city is a quieter second choice. */
+#intro .title-panel{width:min(390px,100%);gap:32px}
+#intro .title-kicker{font-size:12px;letter-spacing:.16em;color:#d7d4c7}
+#intro h1{color:var(--finish-paper)}
+#intro .title-acts{gap:10px}
+#intro .title-acts button{min-height:64px;font-size:13px;font-weight:600}
+#intro .title-acts #btnQuick{min-height:92px;padding:9px 12px;margin-bottom:0}
+#intro .title-start-copy{gap:5px}
+#intro .title-start-copy b{font:600 25px/1.3 var(--f-body);letter-spacing:-.035em}
+#intro .title-start-copy small{font-size:12px;font-weight:400;line-height:1.6}
+#intro .title-acts #btnFree{--title-frame:var(--art-menu-secondary-normal);min-height:70px;padding:4px 12px;margin:0 0 8px;color:var(--finish-paper)}
+#intro #btnFree .title-start-copy b{font-size:18px}
+#intro #btnFree .title-start-copy small{font-size:11px;color:var(--finish-muted)}
+#intro .title-acts #btnFree:active{--title-frame:var(--art-menu-secondary-pressed);color:var(--finish-paper)}
+#intro .title-footer{font-size:11px;color:#b2bdbd;border-color:#8c9c9d42}
+#intro .title-acts #btnNewCampaign{font-size:12px;color:#bcc7c8}
+/* Repeated panels read as sections rather than a stack of bevelled boxes. */
+#skillScreen{background:#0c1620;--sk-panel:#111e29;--sk-muted:#b4c2c7}
+#skillScreen .skill-panel{padding:24px 32px 16px}
+#skillScreen .skill-toolbar{border-bottom:1px solid var(--finish-line)}
+#skillScreen .sub-head h2,#help .sub-head h2{font-size:28px}
+#skillScreen #skillSummary{font-size:12px;color:var(--finish-muted)}
+#skillScreen #skillSummary strong{font-size:32px}
+#skillScreen .skill-navigation{padding-top:16px}
+#skillScreen #skillBranches{gap:6px}
+#skillScreen #skillBranches button{--brand-button:var(--art-menu-secondary-normal);min-width:108px;font-size:14px;min-height:46px}
+#skillScreen #skillBranches button[aria-pressed=true]{--brand-button:var(--art-menu-primary-normal)}
+#skillScreen .skill-instructions{font-size:12px;color:#b4c2c7}
+#skillScreen .skill-legend{font-size:11px;gap:18px}
+#skillScreen .skill-layout{gap:20px;padding-top:20px}
+#skillScreen .skill-tree{background:#111e29;border:1px solid #526974;border-image:none;border-top:2px solid #899c9e;padding:18px 12px 16px}
+#skillScreen .skill-tree+.skill-tree{border-left:1px solid #526974;padding-left:12px}
+#skillScreen .skill-tree h3{font-size:20px;gap:12px}
+#skillScreen .skill-tree>p{font-size:13px;color:#b4c2c7;border-bottom:1px solid #3b515e;padding-bottom:14px}
+#skillScreen .skill-node .skill-label{font-size:14px;font-weight:600;color:#c8d3d5;background:#111e29}
+#skillScreen .skill-node.locked button{color:#95acb7}
+#skillScreen .skill-node .skill-cost{border-width:1px;background:#0d1a24;font-size:11px;font-weight:400;color:#c4d1d5}
+#skillScreen .skill-node.learned .skill-cost{background:#304941;color:#f0ead7}
+#skillScreen .skill-node .skill-state-mark{border-width:1px;background:#132530}
+#skillScreen .skill-detail{background:#111e29;padding:22px;border-width:6px}
+#skillScreen .skill-detail h3{font-size:25px;line-height:1.4}
+#skillScreen .skill-detail :is(p,li){font-size:13px;line-height:1.75}
+#skillScreen .skill-footer{border-top:1px solid #526974}
+/* Departure: a dossier, three readable rows and the full playable map. */
+#brief .br-wrap{gap:28px;background:#111e29}
+#brief .br-head{border-bottom:1px solid #526974;padding-bottom:16px}
+#brief .br-kicker{font-size:11px;color:#afc0c6;letter-spacing:.08em}
+#brief .br-kicker::before{width:16px;height:2px;background:#c68b6e}
+#brief .br-name{font-size:38px;margin:0 0 8px}
+#brief .br-fee small{font-size:11px;color:#afc0c6}
+#brief .br-fee b{font-size:24px}
+#brief .br-identities,#brief .br-identities[data-count="4"]{gap:0}
+#brief .br-identities .mission-id{border:0;border-image:none;border-bottom:1px solid #3b515e;background:transparent;padding:14px 0;gap:12px;min-height:78px}
+#brief .br-identities .mission-id:last-child{border-bottom:0}
+#brief .br-identities .mission-id small{font-size:11px;letter-spacing:.015em;color:#b7c6c8}
+#brief .br-identities .target small{color:#e0a28d}
+#brief .br-identities .mission-id b{font-size:17px;font-weight:600;line-height:1.5}
+#brief .br-identities .mission-id span,#brief .target-profile{font-size:12px;color:#b4c5cd;line-height:1.6}
+#brief .br-purpose{font-size:14px;color:#d8e0df;line-height:1.75}
+#brief .br-tools{gap:8px}
+#brief .br-tools button{font-size:12px;min-height:46px}
+#brief #brMapTitle{font-size:13px;letter-spacing:.03em;color:#c9d4d3}
+#brief .br-frame{border:1px solid #526974;border-image:none;background:#0a141d;padding:8px}
+#brief .br-legend{font-size:11px;gap:14px}
+#brief .br-acts{border-top:1px solid #526974;background:#101c26;padding-block:12px}
+#brief #btnBrGo{font:600 16px/1.5 var(--f-body);min-height:52px}
+/* A pause has a title and one clear way back into the scene. */
+#pause .pz-wrap{width:min(1000px,calc(100% - 48px));gap:48px;padding:32px;grid-template-columns:minmax(0,1fr) minmax(0,.9fr)}
+#pause .pz-heading{margin:0 0 22px}
+#pause .pz-heading .fx-sub{display:block;margin:0 0 8px;font-size:12px;color:#b5c6cb}
+#pause .pz-heading h2{font:400 34px/1.2 "Yahaeng Title",var(--f-body);margin:0;color:var(--finish-paper)}
+#pause .pz-menu{gap:7px}
+#pause .pz-big{min-height:46px;padding:6px 14px;font-size:15px;font-weight:400}
+#pause #btnResume{min-height:56px;font-size:18px;margin-bottom:10px}
+#pause .pz-side{border-left-color:#526974;padding-left:28px}
+#pause #missionGoals button{min-height:46px;font-size:13px}
+#pause #pauseVersion{font-size:11px;color:#a2b7c0;margin:10px 0 0}
+/* Settings and organization share the same spacing and material. */
+#help .panel{width:min(880px,100%);gap:20px;background:#111e29}
+#help .settings-group{border:1px solid #3b515e;border-image:none;background:#12232e;padding:20px}
+#help .settings-group h3{font-size:17px;font-weight:600;margin-bottom:22px}
+#help .settings-group label{font-size:14px}
+#help .settings-group output{font-size:14px;font-variant-numeric:tabular-nums}
+#help details.rulesbox{border:1px solid #3b515e;border-image:none;background:#0f1d28}
+#help details.rulesbox>summary{font-size:14px;min-height:60px}
+#help details.rulesbox>summary>small{font-size:11px;color:#b2c3ca}
+#caseBoard .case-board-head{padding:24px 28px;border-bottom:1px solid #526974;background:#111e29}
+#caseBoard .case-board-head h2{font-size:30px;margin-top:8px}
+#caseBoard .case-node{padding:8px 10px;min-height:70px}
+#caseBoard .case-node strong{font-size:15px}
+#caseBoard .case-node small{font-size:12px}
+#caseBoard #caseDetail{border-left-color:#526974;background:#0e1a25;padding:24px}
+#caseBoard #caseDetail h3{font-size:24px;line-height:1.4}
+#caseBoard #caseDetail p{font-size:13px;line-height:1.75;color:#c0cdd0}
+/* Dialogue: portrait, speaker and spoken text carry three distinct weights. */
+#dlg{--dialog-face:80px;padding:16px 20px;gap:20px;background:#101c27}
+#dlg #dlgFaceBox{border:0;border-image:none;background:#142632}
+#dlg .dlg-channel{border-bottom:1px solid #3b515e;padding-bottom:7px}
+#dlg .dlg-context{font-size:11px;color:#b2c6cb}
+#dlg .dlg-box b{font-size:18px;line-height:1.5}
+#dlg .dlg-box i{font-size:12px;color:#adc1c8}
+#dlg .dlg-copy p{font-size:16px;line-height:1.8;color:#f2eada}
+#dlg .dlg-footer{padding-top:9px}
+/* The overlay must own the screen; no equipment chips bleed through menus. */
+body:has(:is(#pause,#skillScreen,#help,#brief,#end):not([hidden]),#caseBoard[open]) #hud{visibility:hidden}
+#hud .obj{border-image:none;border:1px solid #71848d;background:#101e28ed;box-shadow:0 3px 12px #040a1266}
+#hud .obj.open{border-image:none;background:#101e28}
+#hud #objTitle{color:#b4c4ca;letter-spacing:.02em}
+#hud #objectiveSummary{color:#eee7d6}
+#hud #mini{border-color:#6c858e;background:#101e28;box-shadow:none}
+#hud #btnPause{border-image:none;border:1px solid #9aabae;background:#11232de8;color:#e8dfc9}
+#hud #episodeRadio{border-color:#71848d;background:#11232ded;box-shadow:0 3px 12px #040a1244}
+body.touch #hud .pad :is(#btnAct,#btnCarry,#btnTool,#btnToolNext,#btnGrab,#btnDress,#btnCycle):is(.down,:active),body.touch #hud #btnCrouch:is(.down,:active){color:#10212d}
+body.touch #hud .pad #btnAct.kill:is(.down,:active){color:#fff1dd}
+body.touch #hud #quickItems>button{border-radius:2px;background:#101e28c9;border-bottom-color:#9badb2}
+@media(hover:hover) and (pointer:fine){
+ #intro .title-acts #btnFree:hover{--title-frame:var(--art-menu-secondary-hover);color:var(--finish-paper)}
+ #skillScreen .skill-tree:hover{border-top-color:#d2cab6}
+}
+@media(max-width:999px){
+ #skillScreen .skill-panel{padding:16px 16px 12px}
+ #skillScreen #skillBranches button{min-width:0;font-size:13px}
+ #skillScreen .skill-layout{padding-top:14px}
+ #skillScreen .skill-tree{padding:14px 12px}
+ #skillScreen .skill-tree.fit-compact{padding:10px 8px}
+ #skillScreen .skill-tree.fit-compact .skill-node .skill-label{font-size:12px}
+ #caseBoard .case-board-head{padding:16px 18px}
+ #caseBoard #caseDetail{padding:18px;border-left:0}
+}
+@media(max-width:700px){
+ #intro .title-panel{width:min(370px,100%);gap:24px}
+ #intro .title-acts #btnQuick{min-height:88px;padding:5px 8px}
+ #intro .title-start-copy b{font-size:24px}
+ #intro .title-acts #btnFree{min-height:68px;padding:3px 8px;margin-bottom:4px}
+ #intro .title-acts button{min-height:62px;font-size:12px}
+ #intro .title-footer{font-size:10px}
+ #brief .br-wrap{gap:12px}
+ #brief .br-head{padding-bottom:10px}
+ #brief .br-name{font-size:29px;margin-bottom:4px}
+ #brief .br-fee b{font-size:19px}
+ #brief .br-info{gap:8px}
+ #brief .br-identities .mission-id{grid-template-columns:40px minmax(0,1fr);min-height:54px;padding:7px 0;gap:9px}
+ #brief .br-identities canvas,#brief .mission-emblem{width:40px;height:40px}
+ #brief .br-identities .mission-id b{font-size:14px}
+ #brief .br-identities .mission-id span,#brief .target-profile{font-size:11px}
+ #brief .br-legend{font-size:10px;gap:9px}
+ #brief .br-frame{padding:4px}
+ #brief .br-tools button{font-size:11px;min-height:44px}
+ #pause .pz-wrap{width:calc(100% - 24px);grid-template-columns:minmax(0,1fr);padding:22px;gap:22px}
+ #pause .pz-heading{margin-bottom:14px}
+ #pause .pz-heading h2{font-size:30px}
+ #pause .pz-side{border-left:0;border-top:1px solid #526974;padding:18px 0 0}
+ #help .panel{padding:18px;gap:14px}
+ #help .settings-group{padding:16px}
+ #dlg,body.touch #dlg{--dialog-face:62px;padding:10px 12px;gap:12px}
+ #dlg .dlg-copy p{font-size:14px;line-height:1.65}
+ #dlg .dlg-box b{font-size:16px}
+ #dlg .dlg-footer{padding-top:5px}
+}
+@media(max-height:680px) and (max-width:700px){
+ #intro .title-panel{gap:18px;margin-top:36px}
+ #intro h1{font-size:94px}
+ #intro .title-acts #btnQuick{min-height:76px}
+ #intro .title-acts #btnFree{min-height:60px;margin-bottom:0}
+ #intro .title-acts button{min-height:54px}
+ #intro .title-start-copy b{font-size:21px}
+ #intro #btnFree .title-start-copy b{font-size:17px}
+ #brief .br-name{font-size:24px}
+ #brief .br-identities .mission-id{min-height:44px;padding-block:4px}
+ #brief .br-identities .mission-id b{font-size:12px}
+ #brief .br-identities .mission-id span{font-size:10px}
+ #brief .br-wrap{gap:8px}
+}
+@media(max-height:480px) and (min-width:701px){
+ #intro .title-panel{width:min(740px,100%);gap:30px}
+ #intro .title-acts{column-gap:8px}
+ #intro .title-acts #btnQuick{min-height:76px}
+ #intro .title-acts #btnFree{min-height:58px;margin:0}
+ #intro .title-acts button{min-height:48px}
+ #intro .title-start-copy b{font-size:22px}
+ #pause .pz-wrap{padding:18px 24px;gap:28px}
+ #pause .pz-heading{margin-bottom:10px}
+ #pause .pz-heading h2{font-size:26px}
+ #pause .pz-big{min-height:44px;font-size:13px}
+ #pause #btnResume{min-height:46px;margin-bottom:2px}
+ #dlg{--dialog-face:54px;padding:8px 12px;gap:12px}
+ #dlg .dlg-copy p{font-size:13px;line-height:1.5}
+}
+@media(prefers-reduced-motion:reduce){#intro button,#skillScreen button,#hud button{transition:none}}
+@media(min-width:1000px) and (min-height:800px){
+ #skillScreen .skill-tree.fit-compact .skill-node button{width:52px;height:52px;margin:2px 0 12px}
+ #skillScreen .skill-tree.fit-compact .skill-node button svg[data-skill-icon]{width:32px;height:32px}
+ #skillScreen .skill-tree.fit-compact .skill-node .skill-label{font-size:14px}
+ #skillScreen .skill-tree.fit-compact h3{font-size:20px}
+ #skillScreen .skill-tree.fit-compact>p{font-size:13px;padding-bottom:12px}
+}
+@media(max-width:360px){
+ #brief .br-tools{gap:6px}
+ #brief .br-tools button{padding:4px 3px;border-width:4px;font-size:11px;gap:3px}
+ #brief .br-tools button::before,#brief .br-tools button svg{display:none}
+}
+@media(max-height:480px){
+ #dlg,body.touch #dlg{--dialog-face:50px;padding:6px 10px;gap:10px;border-width:6px}
+ #dlg .dlg-box{gap:3px}
+ #dlg .dlg-channel{padding-bottom:2px}
+ #dlg .dlg-box b{font-size:15px}
+ #dlg .dlg-copy p{font-size:13px;line-height:1.5}
+ #dlg .dlg-footer{padding-top:3px}
+ #dlg .dlg-box #dlgHint,#dlg #dlgProgress{font-size:10px}
+}
+@media(min-width:701px) and (min-height:481px){
+ #dlg{padding-block:12px}
+ #dlg .dlg-channel{padding-bottom:5px}
+ #dlg .dlg-footer{padding-top:6px}
+}
+@media(max-height:480px) and (min-width:701px){
+ #brief .br-wrap{gap:16px}
+ #brief .br-info{gap:6px}
+ #brief .br-head{padding-bottom:4px}
+ #brief .br-name{font-size:25px;margin-bottom:3px}
+ #brief .br-purpose{font-size:12px;line-height:1.5}
+ #brief .br-identities .mission-id{grid-template-columns:28px minmax(0,1fr);min-height:42px;padding:4px 0;gap:6px}
+ #brief .br-identities canvas,#brief .mission-emblem{width:28px;height:24px}
+ #brief .br-identities .mission-id b{font-size:12px}
+ #brief .br-identities .mission-id span{font-size:10px;line-height:1.4}
+ #brief .br-tools button{padding:4px;gap:4px;min-height:44px;font-size:11px}
+ #brief .br-exit{font-size:10px}
+}
+/* Browser chrome and older phones can leave only 320 CSS pixels of height. */
+@media(max-height:540px) and (max-width:499px){
+ #intro{padding-top:14px;padding-bottom:12px}
+ #intro .title-panel{margin:0;gap:12px}
+ #intro h1{font-size:80px}
+ #intro .title-kicker{font-size:10px;margin-bottom:7px}
+ #intro .title-acts{gap:7px}
+ #intro .title-acts button{border-width:8px;min-height:48px;padding:2px}
+ #intro .title-acts #btnQuick{border-width:8px;min-height:70px;padding:4px 8px}
+ #intro .title-acts #btnFree{border-width:8px;min-height:58px;padding:3px 8px}
+ #intro .title-start-copy b{font-size:20px}
+ #intro .title-footer{margin-top:10px;padding-top:8px;font-size:9px}
+}
+@media(max-height:480px) and (min-width:500px){
+ #intro{padding:14px 24px 10px}
+ #intro .title-panel{display:grid;grid-template-columns:140px minmax(0,1fr);width:min(740px,100%);gap:22px;margin:0}
+ #intro .title-brand{margin:0}
+ #intro h1{font-size:90px}
+ #intro .title-kicker{font-size:10px;margin-bottom:8px}
+ #intro .title-acts{gap:6px}
+ #intro .title-acts button{border-width:8px;min-height:44px;padding:2px;font-size:11px}
+ #intro .title-acts #btnQuick{border-width:8px;min-height:66px;padding:2px 8px}
+ #intro .title-start-copy{gap:3px}
+ #intro .title-start-copy b{font-size:20px}
+ #intro .title-start-copy small{font-size:10px;line-height:1.4}
+ #intro .title-acts #btnFree{border-width:8px;min-height:58px;margin:0;padding:2px 8px}
+ #intro #btnFree .title-start-copy b{font-size:16px}
+ #intro #btnFree .title-start-copy small{font-size:10px}
+ #intro .title-acts #btnNewCampaign{margin:0;padding:3px;min-height:44px;font-size:10px}
+ #intro .title-footer{margin-top:8px;padding-top:7px;font-size:9px}
+}

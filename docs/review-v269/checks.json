@@ -1,0 +1,116 @@
+[
+  {
+    "layout": {
+      "radioHeight": 34.84375,
+      "heroY": 374.97292537111116,
+      "radioBottom": 166.84375,
+      "textWidth": 343,
+      "textScroll": 343,
+      "font": "13px"
+    },
+    "forwardCamera": {
+      "x": 163.30214056922574,
+      "worldX": 200.23772971794503
+    },
+    "unknownCards": 7
+  },
+  {
+    "labels": [
+      {
+        "id": "tB",
+        "expected": "에피소드 01",
+        "brief": "",
+        "briefShown": false,
+        "hud": "에피소드 01 · 닫힌 배차실"
+      },
+      {
+        "id": "p0",
+        "expected": "에피소드 02",
+        "brief": "에피소드 02",
+        "briefShown": true,
+        "hud": "에피소드 02 · 닫힌 철문"
+      },
+      {
+        "id": "e2",
+        "expected": "에피소드 03",
+        "brief": "에피소드 03",
+        "briefShown": true,
+        "hud": "에피소드 03 · 지붕 위의 장부"
+      },
+      {
+        "id": "m2",
+        "expected": "에피소드 04",
+        "brief": "에피소드 04",
+        "briefShown": true,
+        "hud": "에피소드 04 · VIP"
+      },
+      {
+        "id": "m4",
+        "expected": "에피소드 05",
+        "brief": "에피소드 05",
+        "briefShown": true,
+        "hud": "에피소드 05 · 돈줄"
+      },
+      {
+        "id": "m6",
+        "expected": "에피소드 06",
+        "brief": "에피소드 06",
+        "briefShown": true,
+        "hud": "에피소드 06 · 인계 대상"
+      },
+      {
+        "id": "m7",
+        "expected": "에피소드 07",
+        "brief": "에피소드 07",
+        "briefShown": true,
+        "hud": "에피소드 07 · 새벽배송"
+      },
+      {
+        "id": "m5",
+        "expected": "에피소드 08",
+        "brief": "에피소드 08",
+        "briefShown": true,
+        "hud": "에피소드 08 · 검은 연락선"
+      },
+      {
+        "id": "n1",
+        "expected": "에피소드 09",
+        "brief": "에피소드 09",
+        "briefShown": true,
+        "hud": "에피소드 09 · 마지막 이름"
+      }
+    ],
+    "wanted": [
+      {
+        "n": 0,
+        "hidden": true,
+        "text": "",
+        "label": "수배 없음"
+      },
+      {
+        "n": 1,
+        "hidden": false,
+        "text": "수배★",
+        "label": "수배 1단계"
+      },
+      {
+        "n": 3,
+        "hidden": false,
+        "text": "수배★★★",
+        "label": "수배 3단계"
+      },
+      {
+        "n": 5,
+        "hidden": false,
+        "text": "수배★★★★★",
+        "label": "수배 5단계"
+      },
+      {
+        "n": 0,
+        "hidden": true,
+        "text": "",
+        "label": "수배 없음"
+      }
+    ]
+  }
+]
