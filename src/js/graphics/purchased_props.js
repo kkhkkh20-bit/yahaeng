@@ -68,6 +68,7 @@ function drawPurchasedPropFurn(c,f,shadow=false){
 // 벽 장식 배치는 층마다 맵 전체를 훑어 정한다(모든 건물 · 등 · 가구). 바닥 그림을 건물마다 칠할 때마다 다시 계산하면
 // 새 동네에 들어설 때 한 프레임이 수백 ms 걸렸다. 결과는 같으므로 층별로 기억해 두고, 가구·등·건물이 바뀌면 다시 계산한다.
 function wallLayoutMemo(tag,fl,fn){
+ if(!STAGE.cityLife)return fn();   // 기억해 두는 건 큰 도시만 (작은 판은 매번 계산해도 싸고, 지도를 바꾸면 바로 따라간다)
  const k=FURN.length+','+(S&&S.lamps||[]).length+','+BLD.length+','+BLD.reduce((n,b)=>n+(b.collapsed?1:0),0);
  const M=S&&(S._wallLayout&&S._wallLayout.k===k?S._wallLayout:(S._wallLayout={k,m:new Map()}));if(!M)return fn();
  const id=tag+fl;if(!M.m.has(id))M.m.set(id,fn());return M.m.get(id);
