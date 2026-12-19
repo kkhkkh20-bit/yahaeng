@@ -43,13 +43,19 @@ function heliSound(k) {
   HELI_SND.g.gain.setTargetAtTime(k * 0.35, AC.currentTime, 0.3);
 }
 // 그리기 (어둠 위): 땅의 서치라이트 → 헬기 그림자 → 헬기(위에서 본 모습: 몸통·꼬리·꼬리날개·돌아가는 주날개·경광등)
+let heliShadowC = null;
+function heliShadow(x, y, k, rot) {
+  const f = itemArt?.frames?.heli; if (!f || !itemReady()) return;
+  if (!heliShadowC) { const c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const q = c.getContext('2d'); q.drawImage(itemAtlas, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#000'; q.fillRect(0, 0, f[2], f[3]); heliShadowC = c; }
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.35; ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(heliShadowC, -f[2] * k / 2, -f[3] * k / 2, f[2] * k, f[3] * k); ctx.restore();
+}
 function drawHeli() {
   const H = S.heli; if (!H || flOf(S.player)) return;
   if (!H.leave && inView(H.sx, H.sy, 120)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(H.sx, H.sy, 0, H.sx, H.sy, HELI_SPOT * 1.25);
     g.addColorStop(0, `rgba(235,240,255,${H.lit ? 0.42 : 0.3})`); g.addColorStop(0.75, 'rgba(225,232,255,.18)'); g.addColorStop(1, 'rgba(225,232,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(H.sx, H.sy, HELI_SPOT * 1.25, 0, TAU); ctx.fill(); ctx.restore(); }
   if (!inView(H.x, H.y, 200)) return;
   // 그림자 (높이 떠 있다 — 북서쪽 빛) · 몸체(도트, 경찰 남색) · 회전 날개(정지/흐림 두 장을 돌린다) · 경광등
-  ctx.save(); ctx.globalAlpha = 0.35; ctx.filter = 'brightness(0)'; drawItem('heli', H.x + 70, H.y + 100, 1.7, H.a + Math.PI / 2); ctx.restore();
+  heliShadow(H.x + 70, H.y + 100, 1.7, H.a + Math.PI / 2);   // 검은 실루엣은 한 번만 만들어 둔다 (화면에 필터를 걸면 매 프레임 느린 길)
   if (!drawItem('heli', H.x, H.y, 1.7, H.a + Math.PI / 2)) { ctx.fillStyle = '#20305a'; ctx.beginPath(); ctx.ellipse(H.x, H.y, 30, 16, H.a, 0, TAU); ctx.fill(); }
   drawItem('rotorBlur', H.x + Math.cos(H.a) * 8, H.y + Math.sin(H.a) * 8, 1.7, S.t * 21, 0.75);
   drawItem('rotor', H.x + Math.cos(H.a) * 8, H.y + Math.sin(H.a) * 8, 1.7, S.t * 21 + 0.4, 0.25);

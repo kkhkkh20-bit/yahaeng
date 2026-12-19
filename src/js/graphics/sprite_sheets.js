@@ -154,8 +154,19 @@ function prPart(sh, ci) {
   return (sh.parts[ci] = c);
 }
 // 시트의 한 칸(col, row)을 그린다
+// 자유 모드: 한 프레임에 새로 칠하는 시간을 PR_FRAME_MS 로 묶는다. 넘으면 같은 체형으로 이미 칠해 둔 옷을 잠깐 대신 입히고
+// 제 옷은 쉬는 틈(prWarm)에 칠한다. 사람이 많은 길을 달릴 때 새 얼굴마다 수 ms씩 쌓여 멈칫하던 것
+const PR_FRAME_MS = 4; let prFrameT = -1, prFrameSpent = 0;
+function prPartBudget(sh, ci) {
+  if (sh.parts[ci] || !STAGE.cityLife || !S || sh.of) return prPart(sh, ci);
+  if (S.t !== prFrameT) { prFrameT = S.t; prFrameSpent = 0; }
+  if (prFrameSpent < PR_FRAME_MS) { const t0 = performance.now(), c = prPart(sh, ci); prFrameSpent += performance.now() - t0; return c; }
+  if (!sh.warmQ) { sh.warmQ = true; prWarm([sh.key]); }
+  for (const k in prVar) { const o = prVar[k]; if (o !== sh && o.base === sh.base && o.parts && o.parts[ci]) return o.parts[ci]; }
+  const t0 = performance.now(), c = prPart(sh, ci); prFrameSpent += performance.now() - t0; return c;   // 대신할 것도 없으면 칠한다
+}
 function prBlit(sh, col, row, dx, dy, dw, dh) {
-  const ci = Math.floor(col / PR_CH), c = prPart(sh, ci); if (!c) return false;
+  const ci = Math.floor(col / PR_CH), c = prPartBudget(sh, ci); if (!c) return false;
   const fr = PR.fr; ctx.drawImage(c, (col - ci * PR_CH) * fr, row * fr, fr, fr, dx, dy, dw, dh); return true;
 }
 // 미리 칠하기: 칠하기는 조각 하나에 수 ms라 판 시작 직후 첫 프레임들이 끊겼다.

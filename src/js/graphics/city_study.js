@@ -48,9 +48,18 @@ function drawAssetCar(v){
  const T=vType(v),f=cityVehicleArt.frames[T.model||v.type]||cityVehicleArt.frames[v.police?'police':'sedan'];
  const i=Math.round(((v.a%TAU+TAU)%TAU)/TAU*48)%48,scale=f.scale,r=f.rects[i];
  ctx.save();ctx.rotate(-v.a-Math.PI/2);ctx.imageSmoothingEnabled=false;
- if(v.dead)ctx.filter='brightness(.28) saturate(.2)';else if(v.hue)ctx.filter=`hue-rotate(${v.hue|0}deg)`;  // 도색소에서 칠한 차
- ctx.drawImage(cityVehicleAtlas,...r,-f.anchor[0]*scale,-f.anchor[1]*scale,r[2]*scale,r[3]*scale);
+ // 부서진 차·도색한 차: 화면 캔버스에 필터를 걸면 차 한 대에 수십 ms(느린 길). 그 각도 그림을 한 번만 걸러 두고 그대로 찍는다
+ const fl=v.dead?'brightness(.28) saturate(.2)':v.hue?`hue-rotate(${v.hue|0}deg)`:null,src=fl?carFiltered(T.model||v.type,i,r,fl):null;
+ if(src)ctx.drawImage(src,-f.anchor[0]*scale,-f.anchor[1]*scale,r[2]*scale,r[3]*scale);
+ else ctx.drawImage(cityVehicleAtlas,...r,-f.anchor[0]*scale,-f.anchor[1]*scale,r[2]*scale,r[3]*scale);
  ctx.restore();return true;
+}
+const carFilterCache=new Map();
+function carFiltered(model,i,r,fl){
+ const k=model+'|'+i+'|'+fl;let c=carFilterCache.get(k);if(c){carFilterCache.delete(k);carFilterCache.set(k,c);return c;}
+ c=document.createElement('canvas');c.width=r[2];c.height=r[3];const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.filter=fl;x.drawImage(cityVehicleAtlas,...r,0,0,r[2],r[3]);
+ carFilterCache.set(k,c);if(carFilterCache.size>160){const o=carFilterCache.keys().next().value,oc=carFilterCache.get(o);carFilterCache.delete(o);oc.width=oc.height=0;}
+ return c;
 }
 const citySignArt=A.citySigns,citySignAtlas=createRenderImage();
 if(citySignArt)citySignAtlas.src=citySignArt.src;
