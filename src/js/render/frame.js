@@ -2,6 +2,7 @@
 function cityShowAware(g) { return g.warSide == null && !g.civ && guardAwareness(g).direct; }
 const DBG = window.__skip || (window.__skip = {});  // 성능 측정용: 그리기 단계를 하나씩 끄고 비교
 function draw() {
+  frameWork.begin();   // 이번 프레임의 무거운 한 번짜리 일 예산 (runtime/frame_work.js)
   refreshPurchasedArt();refreshPurchasedProps();if(typeof refreshCornerStore==='function')refreshCornerStore();refreshPropArt();refreshOfficeArt();refreshFreeCity();
   flushMapRebuild();  // 위에서 그림 자산이 준비돼 바닥 지도를 다시 구워야 하면 여기서 한 번만
   visionFrame=selectVisionFocus();

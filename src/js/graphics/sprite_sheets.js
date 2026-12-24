@@ -47,20 +47,12 @@ let prReadCache=null;
 // 자유 모드: 사람마다 옷 색이 달라 같은 체형 조각을 옷마다 다시 읽는다. 체형 시트가 27장(풀면 260MB)이라 브라우저가 푼 그림을 계속 버리고,
 // 읽을 때마다 시트를 통째로 다시 풀었다(조각 하나에 20~50ms — 새 사람이 화면에 들어올 때 멈칫). 최근에 읽은 조각 몇 개는 붙잡아 둔다
 const PR_READ_KEEP=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?8:24,prReadKeep=new Map(),prReadOrder=[];
-// 체형 시트를 화면 밖에서 풀어(createImageBitmap) 들고 있는다. 픽셀 예산을 넘으면 오래 안 쓴 것부터 닫고, 다시 필요하면 또 화면 밖에서 푼다.
-// 풀리는 동안 prRead 는 null — 그 사람은 같은 체형의 다른 옷으로 대신 그리거나 몇 프레임 뒤에 나타난다. prSourceBusy: 방금 못 읽은 까닭이 '푸는 중'
-const PR_SRC_PX=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?16e6:32e6,prSrc=new Map();let prSourceBusy=false;
+// 체형 시트는 화면 밖에서 풀어 둔 것만 읽는다 (runtime/decoded_images.js). 풀리는 동안 prRead 는 null — 그 사람은 같은 체형의 다른 옷으로
+// 대신 그리거나 몇 프레임 뒤에 나타난다. 주인공 그림은 기다리지 않는다 (시작하자마자 보여야 한다). prSourceBusy: 방금 못 읽은 까닭이 '푸는 중'
+let prSourceBusy=false;
 function prSource(base){
- prSourceBusy=false;if(base.noBitmap||base.sync||base===prBase||typeof createImageBitmap!=='function')return base.img;   // 주인공 그림은 기다리지 않는다 (시작하자마자 보여야 한다)
- const e=prSrc.get(base);if(e&&e.bmp){e.lu=performance.now();return e.bmp;}
- prSourceBusy=true;if(e)return null;
- const rec={bmp:null,px:base.w*base.h,lu:performance.now()};prSrc.set(base,rec);
- // 그림 요소를 그대로 넘기면 크롬은 이 자리에서(메인 스레드) 푼다. 파일 내용(Blob)으로 넘겨야 화면 밖에서 풀린다
- fetch(base.img.src).then(r=>r.blob()).then(b=>createImageBitmap(b)).then(bmp=>{rec.bmp=bmp;rec.lu=performance.now();
-  let tot=0;for(const o of prSrc.values())if(o.bmp)tot+=o.px;
-  while(tot>PR_SRC_PX){let old=null,ob=null;for(const[b,o]of prSrc)if(o.bmp&&o!==rec&&(!old||o.lu<old.lu)){old=o;ob=b;}if(!old)break;old.bmp.close?.();prSrc.delete(ob);tot-=old.px;}
- },()=>{prSrc.delete(base);base.noBitmap=true;});
- return null;
+ prSourceBusy=false;if(base.sync||base===prBase)return base.img;
+ const src=decodedImages.get(base,base.img);prSourceBusy=!src;return src;
 }
 function prReadTouch(base,ci,data){
  let m=prReadKeep.get(base);if(!m)prReadKeep.set(base,m=new Map());m.set(ci,data);
@@ -179,16 +171,14 @@ function prPart(sh, ci) {
   return (sh.parts[ci] = c);
 }
 // 시트의 한 칸(col, row)을 그린다
-// 자유 모드: 한 프레임에 새로 칠하는 시간을 PR_FRAME_MS 로 묶는다. 넘으면 같은 체형으로 이미 칠해 둔 옷을 잠깐 대신 입히고
-// 제 옷은 쉬는 틈(prWarm)에 칠한다. 사람이 많은 길을 달릴 때 새 얼굴마다 수 ms씩 쌓여 멈칫하던 것
-const PR_FRAME_MS = 4; let prFrameT = -1, prFrameSpent = 0;
+// 자유 모드: 새 옷 칠하기는 프레임 예산(runtime/frame_work.js — 지도 띠 굽기와 함께 쓴다)이 남았을 때만. 없으면 같은 체형으로 이미 칠해 둔
+// 옷을 잠깐 대신 입히고, 제 옷은 쉬는 틈(prWarm)에 칠한다. 사람이 많은 길을 달릴 때 새 얼굴마다 수 ms씩 쌓여 멈칫하던 것
 function prPartBudget(sh, ci) {
   if (sh.parts[ci] || !STAGE.cityLife || !S || sh.of) return prPart(sh, ci);
-  if (S.t !== prFrameT) { prFrameT = S.t; prFrameSpent = 0; }
-  if (prFrameSpent < PR_FRAME_MS && bigStripT !== S.t) { const t0 = performance.now(), c = prPart(sh, ci); prFrameSpent += performance.now() - t0; if (c || !prSourceBusy) return c; }
+  if (frameWork.can()) { const c = frameWork.run(() => prPart(sh, ci)); if (c || !prSourceBusy) return c; }
   if (!sh.warmQ) { sh.warmQ = true; prWarm([sh.key]); }
   for (const k in prVar) { const o = prVar[k]; if (o !== sh && o.base === sh.base && o.parts && o.parts[ci]) return o.parts[ci]; }
-  const t0 = performance.now(), c = prPart(sh, ci); prFrameSpent += performance.now() - t0; return c;   // 대신할 것도 없으면 칠한다 (그림을 푸는 중이면 null: 몇 프레임 뒤에 나타난다)
+  return frameWork.run(() => prPart(sh, ci));   // 대신할 것도 없으면 칠한다 (그림을 푸는 중이면 null: 몇 프레임 뒤에 나타난다)
 }
 function prBlit(sh, col, row, dx, dy, dw, dh) {
   const ci = Math.floor(col / PR_CH), c = prPartBudget(sh, ci); if (!c) return false;

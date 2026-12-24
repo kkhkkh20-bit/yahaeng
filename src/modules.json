@@ -46,6 +46,14 @@
       "group": "runtime"
     },
     {
+      "path": "runtime/frame_work.js",
+      "group": "runtime"
+    },
+    {
+      "path": "runtime/decoded_images.js",
+      "group": "runtime"
+    },
+    {
       "path": "graphics/kit.js",
       "group": "graphics"
     },

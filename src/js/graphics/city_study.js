@@ -55,14 +55,8 @@ function drawAssetCar(v){
  ctx.restore();return true;
 }
 // 차 그림 한 장(2398×3617, 풀면 33MB)은 매 프레임 쓰는데도 브라우저가 가끔 풀어 둔 것을 버려 다시 푸느라 한 프레임이 130~190ms 걸렸다.
-// 자유 모드에서 처음 차를 그릴 때 화면 밖에서 풀어(Blob → createImageBitmap) 계속 들고 쓴다. 준비될 때까지는 원래 그림
-let cityVehicleBmp=null,cityVehicleBmpAsked=false;
-function carAtlasSource(){
- if(cityVehicleBmp)return cityVehicleBmp;
- if(!cityVehicleBmpAsked&&STAGE?.cityLife&&typeof createImageBitmap==='function'){cityVehicleBmpAsked=true;
-  fetch(cityVehicleAtlas.src).then(r=>r.blob()).then(b=>createImageBitmap(b)).then(bmp=>{cityVehicleBmp=bmp;if(typeof requestWorldRender==='function')requestWorldRender();},()=>{});}
- return cityVehicleAtlas;
-}
+// 자유 모드에서는 화면 밖에서 풀어 계속 들고 쓴다 (runtime/decoded_images.js, pin). 준비될 때까지는 원래 그림
+function carAtlasSource(){return STAGE?.cityLife&&decodedImages.get(cityVehicleAtlas,cityVehicleAtlas,{pin:true})||cityVehicleAtlas;}
 const carFilterCache=new Map();
 function carFiltered(model,i,r,fl){
  const k=model+'|'+i+'|'+fl;let c=carFilterCache.get(k);if(c){carFilterCache.delete(k);carFilterCache.set(k,c);return c;}
