@@ -3360,7 +3360,7 @@ body.touch #hud #quickItems>button{border-radius:2px;background:#101e28c9;border
       <button class="ghost" id="btnNewCampaign" type="button" hidden>처음부터 시작</button>
     </nav>
   </div>
-  <footer class="title-footer"><span>잠입 · 암살 · 추적</span><span>v272 · 2026-12-19</span></footer>
+  <footer class="title-footer"><span>잠입 · 암살 · 추적</span><span>v272 · 2026-12-24</span></footer>
 </div>
 
 <dialog id="caseBoard" aria-labelledby="caseBoardTitle"><header class="case-board-head"><div><small>작전 목표 · 금성회 해체</small><h2 id="caseBoardTitle">끊어진 보고선</h2><p id="casePressure"></p></div><button type="button" id="btnCaseClose" aria-label="조직도 닫기">닫기 ×</button></header><div class="case-board-body"><div id="caseHierarchy" aria-label="금성회 간부 조직도"></div><aside id="caseDetail" aria-live="polite"></aside></div><footer><span id="caseProgress"></span><small>간부 처치 → 새 단서 → 상급자 신원과 동선 확인</small></footer></dialog>
@@ -3478,7 +3478,7 @@ body.touch #hud #quickItems>button{border-radius:2px;background:#101e28c9;border
       <button class="pz-big" id="btnRestart2" type="button">처음부터</button>
       <button class="pz-big" id="btnMenu2" type="button">의뢰 선택</button>
       <button class="pz-big" id="btnSet2" type="button">설정</button>
-      <small class="fx-sub" id="pauseVersion">v272 · 2026-12-19</small>
+      <small class="fx-sub" id="pauseVersion">v272 · 2026-12-24</small>
     </div>
     <div class="pz-side">
       <div class="pz-todo"><small>추적할 의뢰 목표</small><div id="missionGoals"></div></div>
@@ -7759,13 +7759,28 @@ function drawAssetCar(v){
  // 부서진 차·도색한 차: 화면 캔버스에 필터를 걸면 차 한 대에 수십 ms(느린 길). 그 각도 그림을 한 번만 걸러 두고 그대로 찍는다
  const fl=v.dead?'brightness(.28) saturate(.2)':v.hue?`hue-rotate(${v.hue|0}deg)`:null,src=fl?carFiltered(T.model||v.type,i,r,fl):null;
  if(src)ctx.drawImage(src,-f.anchor[0]*scale,-f.anchor[1]*scale,r[2]*scale,r[3]*scale);
- else ctx.drawImage(cityVehicleAtlas,...r,-f.anchor[0]*scale,-f.anchor[1]*scale,r[2]*scale,r[3]*scale);
+ else ctx.drawImage(carAtlasSource(),...r,-f.anchor[0]*scale,-f.anchor[1]*scale,r[2]*scale,r[3]*scale);
  ctx.restore();return true;
+}
+// 차 그림 한 장(2398×3617, 풀면 33MB)은 매 프레임 쓰는데도 브라우저가 가끔 풀어 둔 것을 버려 다시 푸느라 한 프레임이 130~190ms 걸렸다.
+// 자유 모드에서 처음 차를 그릴 때 화면 밖에서 풀어(Blob → createImageBitmap) 계속 들고 쓴다. 준비될 때까지는 원래 그림
+let cityVehicleBmp=null,cityVehicleBmpAsked=false;
+function carAtlasSource(){
+ if(cityVehicleBmp)return cityVehicleBmp;
+ if(!cityVehicleBmpAsked&&STAGE?.cityLife&&typeof createImageBitmap==='function'){cityVehicleBmpAsked=true;
+  fetch(cityVehicleAtlas.src).then(r=>r.blob()).then(b=>createImageBitmap(b)).then(bmp=>{cityVehicleBmp=bmp;if(typeof requestWorldRender==='function')requestWorldRender();},()=>{});}
+ return cityVehicleAtlas;
 }
 const carFilterCache=new Map();
 function carFiltered(model,i,r,fl){
  const k=model+'|'+i+'|'+fl;let c=carFilterCache.get(k);if(c){carFilterCache.delete(k);carFilterCache.set(k,c);return c;}
- c=document.createElement('canvas');c.width=r[2];c.height=r[3];const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.filter=fl;x.drawImage(cityVehicleAtlas,...r,0,0,r[2],r[3]);
+ // 캔버스 필터는 쓰지 않는다 (차 그림 한 장에도 100ms 넘게 걸릴 때가 있다). 작은 그림이라 픽셀을 직접 바꾼다: CSS hue-rotate / brightness·saturate 와 같은 식
+ c=document.createElement('canvas');c.width=r[2];c.height=r[3];const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=false;x.drawImage(carAtlasSource(),...r,0,0,r[2],r[3]);
+ const id=x.getImageData(0,0,r[2],r[3]),d=id.data,hm=/hue-rotate\((-?\d+)deg\)/.exec(fl);let M;
+ if(hm){const a=+hm[1]*Math.PI/180,co=Math.cos(a),si=Math.sin(a);M=[.213+co*.787-si*.213,.715-co*.715-si*.715,.072-co*.072+si*.928,.213-co*.213+si*.143,.715+co*.285+si*.140,.072-co*.072-si*.283,.213-co*.213-si*.787,.715-co*.715+si*.715,.072+co*.928+si*.072];}
+ else{const b=.28,q=.2;M=[(.213+.787*q)*b,(.715-.715*q)*b,(.072-.072*q)*b,(.213-.213*q)*b,(.715+.285*q)*b,(.072-.072*q)*b,(.213-.213*q)*b,(.715-.715*q)*b,(.072+.928*q)*b];}
+ for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const R=d[i],G2=d[i+1],B=d[i+2];d[i]=M[0]*R+M[1]*G2+M[2]*B;d[i+1]=M[3]*R+M[4]*G2+M[5]*B;d[i+2]=M[6]*R+M[7]*G2+M[8]*B;}
+ x.putImageData(id,0,0);
  carFilterCache.set(k,c);if(carFilterCache.size>160){const o=carFilterCache.keys().next().value,oc=carFilterCache.get(o);carFilterCache.delete(o);oc.width=oc.height=0;}
  return c;
 }
@@ -8580,13 +8595,38 @@ let prScr = null;
 // immutable source pixels back-to-back. Avoid a second GPU readback without
 // retaining every body's full atlas in mobile memory.
 let prReadCache=null;
+// 자유 모드: 사람마다 옷 색이 달라 같은 체형 조각을 옷마다 다시 읽는다. 체형 시트가 27장(풀면 260MB)이라 브라우저가 푼 그림을 계속 버리고,
+// 읽을 때마다 시트를 통째로 다시 풀었다(조각 하나에 20~50ms — 새 사람이 화면에 들어올 때 멈칫). 최근에 읽은 조각 몇 개는 붙잡아 둔다
+const PR_READ_KEEP=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?8:24,prReadKeep=new Map(),prReadOrder=[];
+// 체형 시트를 화면 밖에서 풀어(createImageBitmap) 들고 있는다. 픽셀 예산을 넘으면 오래 안 쓴 것부터 닫고, 다시 필요하면 또 화면 밖에서 푼다.
+// 풀리는 동안 prRead 는 null — 그 사람은 같은 체형의 다른 옷으로 대신 그리거나 몇 프레임 뒤에 나타난다. prSourceBusy: 방금 못 읽은 까닭이 '푸는 중'
+const PR_SRC_PX=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?16e6:32e6,prSrc=new Map();let prSourceBusy=false;
+function prSource(base){
+ prSourceBusy=false;if(base.noBitmap||base.sync||base===prBase||typeof createImageBitmap!=='function')return base.img;   // 주인공 그림은 기다리지 않는다 (시작하자마자 보여야 한다)
+ const e=prSrc.get(base);if(e&&e.bmp){e.lu=performance.now();return e.bmp;}
+ prSourceBusy=true;if(e)return null;
+ const rec={bmp:null,px:base.w*base.h,lu:performance.now()};prSrc.set(base,rec);
+ // 그림 요소를 그대로 넘기면 크롬은 이 자리에서(메인 스레드) 푼다. 파일 내용(Blob)으로 넘겨야 화면 밖에서 풀린다
+ fetch(base.img.src).then(r=>r.blob()).then(b=>createImageBitmap(b)).then(bmp=>{rec.bmp=bmp;rec.lu=performance.now();
+  let tot=0;for(const o of prSrc.values())if(o.bmp)tot+=o.px;
+  while(tot>PR_SRC_PX){let old=null,ob=null;for(const[b,o]of prSrc)if(o.bmp&&o!==rec&&(!old||o.lu<old.lu)){old=o;ob=b;}if(!old)break;old.bmp.close?.();prSrc.delete(ob);tot-=old.px;}
+ },()=>{prSrc.delete(base);base.noBitmap=true;});
+ return null;
+}
+function prReadTouch(base,ci,data){
+ let m=prReadKeep.get(base);if(!m)prReadKeep.set(base,m=new Map());m.set(ci,data);
+ const at=prReadOrder.findIndex(o=>o[0]===base&&o[1]===ci);if(at>=0)prReadOrder.splice(at,1);prReadOrder.push([base,ci]);
+ while(prReadOrder.length>PR_READ_KEEP){const[b,c]=prReadOrder.shift();const mm=prReadKeep.get(b);if(mm){mm.delete(c);if(!mm.size)prReadKeep.delete(b);}}
+}
 function prRead(base, ci) {
   if(prReadCache?.base===base&&prReadCache.ci===ci)return prReadCache.data;
+  const kept=prReadKeep.get(base)?.get(ci);if(kept){prReadTouch(base,ci,kept);return kept;}
   const fr = PR.fr, x0 = ci * PR_CH * fr, w = Math.min(PR_CH * fr, base.w - x0), h = base.h; if (w <= 0) return null;
   if (!prScr) { prScr = document.createElement('canvas'); prScr.width = PR_CH * fr; prScr.height = h; }
   if (prScr.height < h) prScr.height = h;
-  const x = prScr.getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, prScr.width, prScr.height); x.drawImage(base.img, x0, 0, w, h, 0, 0, w, h);
-  const data={w,h,d:x.getImageData(0,0,w,h).data};prReadCache={base,ci,data};return data;
+  const img = STAGE?.cityLife ? prSource(base) : base.img; if (!img) return null;   // 자유 모드: 화면 밖에서 풀어 둔 그림만 읽는다 (아직이면 다음에)
+  const x = prScr.getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, prScr.width, prScr.height); x.drawImage(img, x0, 0, w, h, 0, 0, w, h);
+  const data={w,h,d:x.getImageData(0,0,w,h).data};prReadCache={base,ci,data};if(STAGE?.cityLife)prReadTouch(base,ci,data);return data;
 }
 function prPrepPart(base, ci) {
   if (base.parts[ci]) return base.parts[ci];
@@ -8663,7 +8703,7 @@ function prPalette(pk, body) {
 // 시트 = 조각 묶음(칠하지 않은 채 만들어 둔다). 실제 칠하기는 prPart 가 조각 단위로
 function prSheet(key) {
   const hit = prVar[key]; if (hit) { if (STAGE.cityLife) hit.lu = performance.now(); return hit; } const [pk, bn] = prSplit(key), base = bn ? prBodies[bn] : prBase;
-  if (!base) { if (bn) prLoadBody(bn); return null; } const pal = prPalette(pk, bn); if (!pal) return null;
+  if (!base) { if (bn) prLoadBody(bn); return null; } if (bn && bn.startsWith('hero')) base.sync = true; const pal = prPalette(pk, bn); if (!pal) return null;
   const sh = prVar[key] = { key, lu: performance.now(), base, P4: pal.map(h => hexRgb(h).split(',').map(Number)), parts: [] };
   if (key === 'ninja' || (PR.style === 'modular' && bn && bn.startsWith('hero'))) prVar[key + '_ol'] = { key: key + '_ol', of: sh, parts: [] };  // 숨었을 때 쓰는 밝은 외곽선 실루엣 (주인공만)
   return sh;
@@ -8679,7 +8719,7 @@ function prPart(sh, ci) {
     return (sh.parts[ci] = s);
   }
   const bp = prPrepPart(sh.base, ci); if (!bp) return null;
-  const { w, h, cls, wgt, shd } = bp, P4 = sh.P4, src = prRead(sh.base, ci).d;
+  const rd0 = prRead(sh.base, ci); if (!rd0) return null; const { w, h, cls, wgt, shd } = bp, P4 = sh.P4, src = rd0.d;
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
   const id = x.createImageData(w, h), o = id.data; o.set(src);
   for (let i = 0, n = w * h; i < n; i++) {
@@ -8696,10 +8736,10 @@ const PR_FRAME_MS = 4; let prFrameT = -1, prFrameSpent = 0;
 function prPartBudget(sh, ci) {
   if (sh.parts[ci] || !STAGE.cityLife || !S || sh.of) return prPart(sh, ci);
   if (S.t !== prFrameT) { prFrameT = S.t; prFrameSpent = 0; }
-  if (prFrameSpent < PR_FRAME_MS) { const t0 = performance.now(), c = prPart(sh, ci); prFrameSpent += performance.now() - t0; return c; }
+  if (prFrameSpent < PR_FRAME_MS && bigStripT !== S.t) { const t0 = performance.now(), c = prPart(sh, ci); prFrameSpent += performance.now() - t0; if (c || !prSourceBusy) return c; }
   if (!sh.warmQ) { sh.warmQ = true; prWarm([sh.key]); }
   for (const k in prVar) { const o = prVar[k]; if (o !== sh && o.base === sh.base && o.parts && o.parts[ci]) return o.parts[ci]; }
-  const t0 = performance.now(), c = prPart(sh, ci); prFrameSpent += performance.now() - t0; return c;   // 대신할 것도 없으면 칠한다
+  const t0 = performance.now(), c = prPart(sh, ci); prFrameSpent += performance.now() - t0; return c;   // 대신할 것도 없으면 칠한다 (그림을 푸는 중이면 null: 몇 프레임 뒤에 나타난다)
 }
 function prBlit(sh, col, row, dx, dy, dw, dh) {
   const ci = Math.floor(col / PR_CH), c = prPartBudget(sh, ci); if (!c) return false;
@@ -8734,7 +8774,7 @@ function prWarm(keys, first) {
       prWarm.deferred=(prWarm.deferred||0)+1;setTimeout(()=>ric(step,{timeout:1500}),120);return;
     }
     const started=performance.now(),id = prWarmQ.shift(); if (id) { const [k, cs] = id.split('#'), ci = +cs, [pk, bn] = prSplit(k);
-      if (!PR || !PR_PAL[pk] || (bn && !(PR.bodies && PR.bodies[bn]))) {} else if (bn ? prBodies[bn] : prBase) { const sh = prSheet(k); if (sh) prPart(sh, ci); } else prWarmQ.push(id); }  // 아직 그림이 안 읽혔으면 뒤로
+      if (!PR || !PR_PAL[pk] || (bn && !(PR.bodies && PR.bodies[bn]))) {} else if (bn ? prBodies[bn] : prBase) { const sh = prSheet(k); if (sh && !prPart(sh, ci) && prSourceBusy) prWarmQ.push(id); } else prWarmQ.push(id); }  // 아직 그림이 안 읽혔으면 뒤로
     prWarm.cost=Math.max(3,(prWarm.cost||3)*.3+(performance.now()-started)*.7);
     if (prWarmQ.length) ric(step, { timeout:1500 }); else prWarm.on = false; };
   ric(step, { timeout:1500 });
@@ -10555,7 +10595,9 @@ function bakeCastShadows(x, R) {
   // R: 이 칸 범위만 (큰 지도 조각). 그림자가 넘어오도록 둘레 6칸 안의 건물까지 본다
   const px0 = R ? R.x0 * TILE : 0, py0 = R ? R.y0 * TILE : 0, pw = R ? (R.x1 - R.x0 + 1) * TILE : MW * TILE, ph = R ? (R.y1 - R.y0 + 1) * TILE : MH * TILE;
   const near = b => !R || !(b.x1 < R.x0 - 6 || b.x0 > R.x1 + 6 || b.y1 < R.y0 - 6 || b.y0 > R.y1 + 6);
-  const c = document.createElement('canvas'); c.width = pw; c.height = ph; const s = c.getContext('2d'); s.translate(-px0, -py0);
+  // 큰 도시 조각: 흐림 필터 대신 1/4 크기로 그려 부드럽게 키운다 (조각 한 띠를 굽는 시간의 대부분이 blur 필터였다 — 달릴 때 멈칫)
+  const q = R && STAGE.cityLife ? 4 : 1;
+  const c = document.createElement('canvas'); c.width = Math.ceil(pw / q); c.height = Math.ceil(ph / q); const s = c.getContext('2d'); if (q > 1) s.scale(1 / q, 1 / q); s.translate(-px0, -py0);
   s.fillStyle = '#000'; s.strokeStyle = '#000'; s.lineCap = 'round';
   BLD.forEach(b => { if (b.vacant || !near(b)) return; const h = b.h || 1, dx = h * SHD.x, dy = h * SHD.y, x0 = b.x0 * TILE, y0 = b.y0 * TILE, x1 = (b.x1 + 1) * TILE, y1 = (b.y1 + 1) * TILE;
     s.beginPath(); s.moveTo(x1, y0); s.lineTo(x1 + dx, y0 + dy); s.lineTo(x1 + dx, y1 + dy); s.lineTo(x0 + dx, y1 + dy); s.lineTo(x0, y1); s.lineTo(x1, y1); s.closePath(); s.fill(); });
@@ -10564,7 +10606,7 @@ function bakeCastShadows(x, R) {
   for (const w of S.wires || []) { const a = w.a, b = w.b; s.lineWidth = 2.5; s.beginPath(); s.moveTo(a.x + a.z * SHD.x, a.y + a.z * SHD.y); s.lineTo(b.x + b.z * SHD.x, b.y + b.z * SHD.y); s.stroke(); }
   s.globalCompositeOperation = 'destination-out';  // 건물 바닥 안(실내)과 건물 자기 자리에는 드리우지 않는다
   BLD.forEach(b => { if (!b.vacant && near(b)) s.fillRect(b.x0 * TILE, b.y0 * TILE, (b.x1 - b.x0 + 1) * TILE, (b.y1 - b.y0 + 1) * TILE); });
-  x.save(); x.globalAlpha = 0.45; x.filter = 'blur(3px)'; x.drawImage(c, px0, py0); x.restore(); c.width = c.height = 0;
+  x.save(); x.globalAlpha = 0.45; if (q > 1) { x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'low'; x.drawImage(c, px0, py0, c.width * q, c.height * q); } else { x.filter = 'blur(3px)'; x.drawImage(c, px0, py0); } x.restore(); c.width = c.height = 0;
 }
 function renderMap(R) {
   // R = {x0, y0, x1, y1}: 그 사각형(칸)만 그린다 (위층 평면 캐시용)
@@ -10751,7 +10793,7 @@ function renderMapBig() {
 const LAZY_CAP=COARSE_RENDER_CACHE?14:40;
 // strips: 미리 굽기를 조각 하나 통째가 아니라 BIG_STRIP 높이 띠로 나눠 프레임마다 한 띠씩 굽는다 (바닥 지도만).
 // 달리다 새 조각에 닿을 때 한 장(1024px)을 한 프레임에 굽느라 60~70ms씩 세 번 연달아 멈칫하던 것. 화면에 바로 필요하면 남은 띠를 그 자리에서 마저 굽는다
-const BIG_STRIP = 256;
+const BIG_STRIP = 128; let bigStripT = -1;   // bigStripT: 이번 프레임에 띠를 구웠다 (사람 그림 칠하기가 같은 프레임에 겹치지 않게)
 function lazyBig(Wp, Hp, bake, strips) {
   const T = BIG_T, nx = Math.ceil(Wp / T), ny = Math.ceil(Hp / T);
   return { big: true, lazy: true, width: Wp, height: Hp, nx, ny, tiles: new Array(nx * ny).fill(null), live: [], part: null,
@@ -10762,6 +10804,7 @@ function lazyBig(Wp, Hp, bake, strips) {
     stripStep(k) {   // 띠 하나를 굽는다. 다 구웠으면 조각을 넣고 true
       const i = k % nx, j = (k / nx) | 0, w = Math.min(T, Wp - i * T), h = Math.min(T, Hp - j * T);
       let P = this.part; if (!P || P.k !== k) { if (P) P.c.width = P.c.height = 0; P = this.part = { k, y: 0, c: document.createElement('canvas') }; P.c.width = w; P.c.height = h; }
+      if (typeof S !== 'undefined' && S) bigStripT = S.t;
       const sh = Math.min(BIG_STRIP, h - P.y), c = bake(i * T, j * T + P.y, w, sh); P.c.getContext('2d').drawImage(c, 0, P.y); c.width = c.height = 0; P.y += sh;
       if (P.y < h) return false; this.part = null; this.install(k, P.c); return true; },
     prefetch(k) { if (this.disposed || this.tiles[k]) return true; if (!strips) { this.get(k); return true; } return this.stripStep(k); },
@@ -31634,9 +31677,11 @@ function setFpsCap(v) { FPS_CAP = v; try { localStorage.setItem('yahaeng.fps2', 
 // Rendering can dip below 20 fps. Keep elapsed movement and timers, bounded into
 // small collision steps; a long interruption still cannot fast-forward the map.
 function advanceGameFrame(elapsed) {
-  const total=Math.max(0,Math.min(STAGE.artSlice?.25:.12,elapsed));
+  // 자유 모드: 프레임이 늦으면 60Hz 걸음을 여러 번 도는 대신 걸음을 길게(최대 1/30초) 딛는다. 도시 한 걸음이 4~6ms라
+  // 멈칫 한 번(100ms) 뒤에 7걸음(40ms)을 몰아 돌면 다음 프레임도 늦어져 멈칫이 여러 프레임으로 번졌다. 이제 많아야 세 걸음
+  const city=!!STAGE.cityLife,total=Math.max(0,Math.min(STAGE.artSlice?.25:city?.1:.12,elapsed));
   if(!total)return;
-  const count=STAGE.artSlice?Math.ceil(total*60):Math.max(1,Math.round(total*60)),step=total/count;
+  const count=STAGE.artSlice?Math.ceil(total*60):city?Math.min(3,Math.max(1,Math.ceil(total*30-.05))):Math.max(1,Math.round(total*60)),step=total/count;
   let advanced=false;
   for(let i=0;i<count;i++){
     if(!running||paused||S.over||tactical||DLG.modal||hudInspecting())break;
