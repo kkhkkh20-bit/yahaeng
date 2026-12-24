@@ -44,13 +44,38 @@ let prScr = null;
 // immutable source pixels back-to-back. Avoid a second GPU readback without
 // retaining every body's full atlas in mobile memory.
 let prReadCache=null;
+// 자유 모드: 사람마다 옷 색이 달라 같은 체형 조각을 옷마다 다시 읽는다. 체형 시트가 27장(풀면 260MB)이라 브라우저가 푼 그림을 계속 버리고,
+// 읽을 때마다 시트를 통째로 다시 풀었다(조각 하나에 20~50ms — 새 사람이 화면에 들어올 때 멈칫). 최근에 읽은 조각 몇 개는 붙잡아 둔다
+const PR_READ_KEEP=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?8:24,prReadKeep=new Map(),prReadOrder=[];
+// 체형 시트를 화면 밖에서 풀어(createImageBitmap) 들고 있는다. 픽셀 예산을 넘으면 오래 안 쓴 것부터 닫고, 다시 필요하면 또 화면 밖에서 푼다.
+// 풀리는 동안 prRead 는 null — 그 사람은 같은 체형의 다른 옷으로 대신 그리거나 몇 프레임 뒤에 나타난다. prSourceBusy: 방금 못 읽은 까닭이 '푸는 중'
+const PR_SRC_PX=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?16e6:32e6,prSrc=new Map();let prSourceBusy=false;
+function prSource(base){
+ prSourceBusy=false;if(base.noBitmap||base.sync||base===prBase||typeof createImageBitmap!=='function')return base.img;   // 주인공 그림은 기다리지 않는다 (시작하자마자 보여야 한다)
+ const e=prSrc.get(base);if(e&&e.bmp){e.lu=performance.now();return e.bmp;}
+ prSourceBusy=true;if(e)return null;
+ const rec={bmp:null,px:base.w*base.h,lu:performance.now()};prSrc.set(base,rec);
+ // 그림 요소를 그대로 넘기면 크롬은 이 자리에서(메인 스레드) 푼다. 파일 내용(Blob)으로 넘겨야 화면 밖에서 풀린다
+ fetch(base.img.src).then(r=>r.blob()).then(b=>createImageBitmap(b)).then(bmp=>{rec.bmp=bmp;rec.lu=performance.now();
+  let tot=0;for(const o of prSrc.values())if(o.bmp)tot+=o.px;
+  while(tot>PR_SRC_PX){let old=null,ob=null;for(const[b,o]of prSrc)if(o.bmp&&o!==rec&&(!old||o.lu<old.lu)){old=o;ob=b;}if(!old)break;old.bmp.close?.();prSrc.delete(ob);tot-=old.px;}
+ },()=>{prSrc.delete(base);base.noBitmap=true;});
+ return null;
+}
+function prReadTouch(base,ci,data){
+ let m=prReadKeep.get(base);if(!m)prReadKeep.set(base,m=new Map());m.set(ci,data);
+ const at=prReadOrder.findIndex(o=>o[0]===base&&o[1]===ci);if(at>=0)prReadOrder.splice(at,1);prReadOrder.push([base,ci]);
+ while(prReadOrder.length>PR_READ_KEEP){const[b,c]=prReadOrder.shift();const mm=prReadKeep.get(b);if(mm){mm.delete(c);if(!mm.size)prReadKeep.delete(b);}}
+}
 function prRead(base, ci) {
   if(prReadCache?.base===base&&prReadCache.ci===ci)return prReadCache.data;
+  const kept=prReadKeep.get(base)?.get(ci);if(kept){prReadTouch(base,ci,kept);return kept;}
   const fr = PR.fr, x0 = ci * PR_CH * fr, w = Math.min(PR_CH * fr, base.w - x0), h = base.h; if (w <= 0) return null;
   if (!prScr) { prScr = document.createElement('canvas'); prScr.width = PR_CH * fr; prScr.height = h; }
   if (prScr.height < h) prScr.height = h;
-  const x = prScr.getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, prScr.width, prScr.height); x.drawImage(base.img, x0, 0, w, h, 0, 0, w, h);
-  const data={w,h,d:x.getImageData(0,0,w,h).data};prReadCache={base,ci,data};return data;
+  const img = STAGE?.cityLife ? prSource(base) : base.img; if (!img) return null;   // 자유 모드: 화면 밖에서 풀어 둔 그림만 읽는다 (아직이면 다음에)
+  const x = prScr.getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, prScr.width, prScr.height); x.drawImage(img, x0, 0, w, h, 0, 0, w, h);
+  const data={w,h,d:x.getImageData(0,0,w,h).data};prReadCache={base,ci,data};if(STAGE?.cityLife)prReadTouch(base,ci,data);return data;
 }
 function prPrepPart(base, ci) {
   if (base.parts[ci]) return base.parts[ci];
@@ -127,7 +152,7 @@ function prPalette(pk, body) {
 // 시트 = 조각 묶음(칠하지 않은 채 만들어 둔다). 실제 칠하기는 prPart 가 조각 단위로
 function prSheet(key) {
   const hit = prVar[key]; if (hit) { if (STAGE.cityLife) hit.lu = performance.now(); return hit; } const [pk, bn] = prSplit(key), base = bn ? prBodies[bn] : prBase;
-  if (!base) { if (bn) prLoadBody(bn); return null; } const pal = prPalette(pk, bn); if (!pal) return null;
+  if (!base) { if (bn) prLoadBody(bn); return null; } if (bn && bn.startsWith('hero')) base.sync = true; const pal = prPalette(pk, bn); if (!pal) return null;
   const sh = prVar[key] = { key, lu: performance.now(), base, P4: pal.map(h => hexRgb(h).split(',').map(Number)), parts: [] };
   if (key === 'ninja' || (PR.style === 'modular' && bn && bn.startsWith('hero'))) prVar[key + '_ol'] = { key: key + '_ol', of: sh, parts: [] };  // 숨었을 때 쓰는 밝은 외곽선 실루엣 (주인공만)
   return sh;
@@ -143,7 +168,7 @@ function prPart(sh, ci) {
     return (sh.parts[ci] = s);
   }
   const bp = prPrepPart(sh.base, ci); if (!bp) return null;
-  const { w, h, cls, wgt, shd } = bp, P4 = sh.P4, src = prRead(sh.base, ci).d;
+  const rd0 = prRead(sh.base, ci); if (!rd0) return null; const { w, h, cls, wgt, shd } = bp, P4 = sh.P4, src = rd0.d;
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
   const id = x.createImageData(w, h), o = id.data; o.set(src);
   for (let i = 0, n = w * h; i < n; i++) {
@@ -160,10 +185,10 @@ const PR_FRAME_MS = 4; let prFrameT = -1, prFrameSpent = 0;
 function prPartBudget(sh, ci) {
   if (sh.parts[ci] || !STAGE.cityLife || !S || sh.of) return prPart(sh, ci);
   if (S.t !== prFrameT) { prFrameT = S.t; prFrameSpent = 0; }
-  if (prFrameSpent < PR_FRAME_MS) { const t0 = performance.now(), c = prPart(sh, ci); prFrameSpent += performance.now() - t0; return c; }
+  if (prFrameSpent < PR_FRAME_MS && bigStripT !== S.t) { const t0 = performance.now(), c = prPart(sh, ci); prFrameSpent += performance.now() - t0; if (c || !prSourceBusy) return c; }
   if (!sh.warmQ) { sh.warmQ = true; prWarm([sh.key]); }
   for (const k in prVar) { const o = prVar[k]; if (o !== sh && o.base === sh.base && o.parts && o.parts[ci]) return o.parts[ci]; }
-  const t0 = performance.now(), c = prPart(sh, ci); prFrameSpent += performance.now() - t0; return c;   // 대신할 것도 없으면 칠한다
+  const t0 = performance.now(), c = prPart(sh, ci); prFrameSpent += performance.now() - t0; return c;   // 대신할 것도 없으면 칠한다 (그림을 푸는 중이면 null: 몇 프레임 뒤에 나타난다)
 }
 function prBlit(sh, col, row, dx, dy, dw, dh) {
   const ci = Math.floor(col / PR_CH), c = prPartBudget(sh, ci); if (!c) return false;
@@ -198,7 +223,7 @@ function prWarm(keys, first) {
       prWarm.deferred=(prWarm.deferred||0)+1;setTimeout(()=>ric(step,{timeout:1500}),120);return;
     }
     const started=performance.now(),id = prWarmQ.shift(); if (id) { const [k, cs] = id.split('#'), ci = +cs, [pk, bn] = prSplit(k);
-      if (!PR || !PR_PAL[pk] || (bn && !(PR.bodies && PR.bodies[bn]))) {} else if (bn ? prBodies[bn] : prBase) { const sh = prSheet(k); if (sh) prPart(sh, ci); } else prWarmQ.push(id); }  // 아직 그림이 안 읽혔으면 뒤로
+      if (!PR || !PR_PAL[pk] || (bn && !(PR.bodies && PR.bodies[bn]))) {} else if (bn ? prBodies[bn] : prBase) { const sh = prSheet(k); if (sh && !prPart(sh, ci) && prSourceBusy) prWarmQ.push(id); } else prWarmQ.push(id); }  // 아직 그림이 안 읽혔으면 뒤로
     prWarm.cost=Math.max(3,(prWarm.cost||3)*.3+(performance.now()-started)*.7);
     if (prWarmQ.length) ric(step, { timeout:1500 }); else prWarm.on = false; };
   ric(step, { timeout:1500 });

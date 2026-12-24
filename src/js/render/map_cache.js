@@ -27,7 +27,7 @@ function renderMapBig() {
 const LAZY_CAP=COARSE_RENDER_CACHE?14:40;
 // strips: 미리 굽기를 조각 하나 통째가 아니라 BIG_STRIP 높이 띠로 나눠 프레임마다 한 띠씩 굽는다 (바닥 지도만).
 // 달리다 새 조각에 닿을 때 한 장(1024px)을 한 프레임에 굽느라 60~70ms씩 세 번 연달아 멈칫하던 것. 화면에 바로 필요하면 남은 띠를 그 자리에서 마저 굽는다
-const BIG_STRIP = 256;
+const BIG_STRIP = 128; let bigStripT = -1;   // bigStripT: 이번 프레임에 띠를 구웠다 (사람 그림 칠하기가 같은 프레임에 겹치지 않게)
 function lazyBig(Wp, Hp, bake, strips) {
   const T = BIG_T, nx = Math.ceil(Wp / T), ny = Math.ceil(Hp / T);
   return { big: true, lazy: true, width: Wp, height: Hp, nx, ny, tiles: new Array(nx * ny).fill(null), live: [], part: null,
@@ -38,6 +38,7 @@ function lazyBig(Wp, Hp, bake, strips) {
     stripStep(k) {   // 띠 하나를 굽는다. 다 구웠으면 조각을 넣고 true
       const i = k % nx, j = (k / nx) | 0, w = Math.min(T, Wp - i * T), h = Math.min(T, Hp - j * T);
       let P = this.part; if (!P || P.k !== k) { if (P) P.c.width = P.c.height = 0; P = this.part = { k, y: 0, c: document.createElement('canvas') }; P.c.width = w; P.c.height = h; }
+      if (typeof S !== 'undefined' && S) bigStripT = S.t;
       const sh = Math.min(BIG_STRIP, h - P.y), c = bake(i * T, j * T + P.y, w, sh); P.c.getContext('2d').drawImage(c, 0, P.y); c.width = c.height = 0; P.y += sh;
       if (P.y < h) return false; this.part = null; this.install(k, P.c); return true; },
     prefetch(k) { if (this.disposed || this.tiles[k]) return true; if (!strips) { this.get(k); return true; } return this.stripStep(k); },

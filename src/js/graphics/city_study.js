@@ -51,13 +51,28 @@ function drawAssetCar(v){
  // 부서진 차·도색한 차: 화면 캔버스에 필터를 걸면 차 한 대에 수십 ms(느린 길). 그 각도 그림을 한 번만 걸러 두고 그대로 찍는다
  const fl=v.dead?'brightness(.28) saturate(.2)':v.hue?`hue-rotate(${v.hue|0}deg)`:null,src=fl?carFiltered(T.model||v.type,i,r,fl):null;
  if(src)ctx.drawImage(src,-f.anchor[0]*scale,-f.anchor[1]*scale,r[2]*scale,r[3]*scale);
- else ctx.drawImage(cityVehicleAtlas,...r,-f.anchor[0]*scale,-f.anchor[1]*scale,r[2]*scale,r[3]*scale);
+ else ctx.drawImage(carAtlasSource(),...r,-f.anchor[0]*scale,-f.anchor[1]*scale,r[2]*scale,r[3]*scale);
  ctx.restore();return true;
+}
+// 차 그림 한 장(2398×3617, 풀면 33MB)은 매 프레임 쓰는데도 브라우저가 가끔 풀어 둔 것을 버려 다시 푸느라 한 프레임이 130~190ms 걸렸다.
+// 자유 모드에서 처음 차를 그릴 때 화면 밖에서 풀어(Blob → createImageBitmap) 계속 들고 쓴다. 준비될 때까지는 원래 그림
+let cityVehicleBmp=null,cityVehicleBmpAsked=false;
+function carAtlasSource(){
+ if(cityVehicleBmp)return cityVehicleBmp;
+ if(!cityVehicleBmpAsked&&STAGE?.cityLife&&typeof createImageBitmap==='function'){cityVehicleBmpAsked=true;
+  fetch(cityVehicleAtlas.src).then(r=>r.blob()).then(b=>createImageBitmap(b)).then(bmp=>{cityVehicleBmp=bmp;if(typeof requestWorldRender==='function')requestWorldRender();},()=>{});}
+ return cityVehicleAtlas;
 }
 const carFilterCache=new Map();
 function carFiltered(model,i,r,fl){
  const k=model+'|'+i+'|'+fl;let c=carFilterCache.get(k);if(c){carFilterCache.delete(k);carFilterCache.set(k,c);return c;}
- c=document.createElement('canvas');c.width=r[2];c.height=r[3];const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.filter=fl;x.drawImage(cityVehicleAtlas,...r,0,0,r[2],r[3]);
+ // 캔버스 필터는 쓰지 않는다 (차 그림 한 장에도 100ms 넘게 걸릴 때가 있다). 작은 그림이라 픽셀을 직접 바꾼다: CSS hue-rotate / brightness·saturate 와 같은 식
+ c=document.createElement('canvas');c.width=r[2];c.height=r[3];const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=false;x.drawImage(carAtlasSource(),...r,0,0,r[2],r[3]);
+ const id=x.getImageData(0,0,r[2],r[3]),d=id.data,hm=/hue-rotate\((-?\d+)deg\)/.exec(fl);let M;
+ if(hm){const a=+hm[1]*Math.PI/180,co=Math.cos(a),si=Math.sin(a);M=[.213+co*.787-si*.213,.715-co*.715-si*.715,.072-co*.072+si*.928,.213-co*.213+si*.143,.715+co*.285+si*.140,.072-co*.072-si*.283,.213-co*.213-si*.787,.715-co*.715+si*.715,.072+co*.928+si*.072];}
+ else{const b=.28,q=.2;M=[(.213+.787*q)*b,(.715-.715*q)*b,(.072-.072*q)*b,(.213-.213*q)*b,(.715+.285*q)*b,(.072-.072*q)*b,(.213-.213*q)*b,(.715-.715*q)*b,(.072+.928*q)*b];}
+ for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const R=d[i],G2=d[i+1],B=d[i+2];d[i]=M[0]*R+M[1]*G2+M[2]*B;d[i+1]=M[3]*R+M[4]*G2+M[5]*B;d[i+2]=M[6]*R+M[7]*G2+M[8]*B;}
+ x.putImageData(id,0,0);
  carFilterCache.set(k,c);if(carFilterCache.size>160){const o=carFilterCache.keys().next().value,oc=carFilterCache.get(o);carFilterCache.delete(o);oc.width=oc.height=0;}
  return c;
 }

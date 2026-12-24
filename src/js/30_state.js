@@ -558,7 +558,9 @@ function bakeCastShadows(x, R) {
   // R: 이 칸 범위만 (큰 지도 조각). 그림자가 넘어오도록 둘레 6칸 안의 건물까지 본다
   const px0 = R ? R.x0 * TILE : 0, py0 = R ? R.y0 * TILE : 0, pw = R ? (R.x1 - R.x0 + 1) * TILE : MW * TILE, ph = R ? (R.y1 - R.y0 + 1) * TILE : MH * TILE;
   const near = b => !R || !(b.x1 < R.x0 - 6 || b.x0 > R.x1 + 6 || b.y1 < R.y0 - 6 || b.y0 > R.y1 + 6);
-  const c = document.createElement('canvas'); c.width = pw; c.height = ph; const s = c.getContext('2d'); s.translate(-px0, -py0);
+  // 큰 도시 조각: 흐림 필터 대신 1/4 크기로 그려 부드럽게 키운다 (조각 한 띠를 굽는 시간의 대부분이 blur 필터였다 — 달릴 때 멈칫)
+  const q = R && STAGE.cityLife ? 4 : 1;
+  const c = document.createElement('canvas'); c.width = Math.ceil(pw / q); c.height = Math.ceil(ph / q); const s = c.getContext('2d'); if (q > 1) s.scale(1 / q, 1 / q); s.translate(-px0, -py0);
   s.fillStyle = '#000'; s.strokeStyle = '#000'; s.lineCap = 'round';
   BLD.forEach(b => { if (b.vacant || !near(b)) return; const h = b.h || 1, dx = h * SHD.x, dy = h * SHD.y, x0 = b.x0 * TILE, y0 = b.y0 * TILE, x1 = (b.x1 + 1) * TILE, y1 = (b.y1 + 1) * TILE;
     s.beginPath(); s.moveTo(x1, y0); s.lineTo(x1 + dx, y0 + dy); s.lineTo(x1 + dx, y1 + dy); s.lineTo(x0 + dx, y1 + dy); s.lineTo(x0, y1); s.lineTo(x1, y1); s.closePath(); s.fill(); });
@@ -567,7 +569,7 @@ function bakeCastShadows(x, R) {
   for (const w of S.wires || []) { const a = w.a, b = w.b; s.lineWidth = 2.5; s.beginPath(); s.moveTo(a.x + a.z * SHD.x, a.y + a.z * SHD.y); s.lineTo(b.x + b.z * SHD.x, b.y + b.z * SHD.y); s.stroke(); }
   s.globalCompositeOperation = 'destination-out';  // 건물 바닥 안(실내)과 건물 자기 자리에는 드리우지 않는다
   BLD.forEach(b => { if (!b.vacant && near(b)) s.fillRect(b.x0 * TILE, b.y0 * TILE, (b.x1 - b.x0 + 1) * TILE, (b.y1 - b.y0 + 1) * TILE); });
-  x.save(); x.globalAlpha = 0.45; x.filter = 'blur(3px)'; x.drawImage(c, px0, py0); x.restore(); c.width = c.height = 0;
+  x.save(); x.globalAlpha = 0.45; if (q > 1) { x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'low'; x.drawImage(c, px0, py0, c.width * q, c.height * q); } else { x.filter = 'blur(3px)'; x.drawImage(c, px0, py0); } x.restore(); c.width = c.height = 0;
 }
 function renderMap(R) {
   // R = {x0, y0, x1, y1}: 그 사각형(칸)만 그린다 (위층 평면 캐시용)
