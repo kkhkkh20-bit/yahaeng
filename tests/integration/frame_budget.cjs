@@ -15,7 +15,7 @@ const read=p=>fs.readFileSync(path.resolve(__dirname,'../../src/js',p),'utf8');
  // decoded images: asynchronous, bounded by pixels, least recently used first, pinned entries stay
  const closed=[],jobs=[];C.closed=closed;
  C.decode=img=>new Promise((ok,no)=>jobs.push({img,ok:()=>ok({name:img.name,close(){closed.push(img.name)}}),no}));
- vm.runInContext('var ready=[];var D=createDecodedImages(100,{decode,now:()=>performance.now(),onReady:k=>ready.push(k.name)});',C);
+ vm.runInContext('var ready=[];var D=createDecodedImages(100,{decode,now:()=>performance.now(),onReady:(k,pin)=>ready.push(k.name+(pin?"!":""))});',C);
  const img=(name,w,h)=>({name,width:w,height:h});C.a=img('a',10,5);C.b=img('b',10,5);C.c=img('c',10,5);C.car=img('car',10,6);
  const flush=()=>new Promise(r=>setImmediate(r));
  assert.equal(vm.runInContext('D.get(a,a)',C),null,'not decoded yet: caller must wait, never decode in the frame');
@@ -23,6 +23,7 @@ const read=p=>fs.readFileSync(path.resolve(__dirname,'../../src/js',p),'utf8');
  jobs[0].ok();await flush();assert.equal(vm.runInContext('D.get(a,a).name',C),'a');assert.deepEqual([...C.ready],['a']);
  clock+=1;vm.runInContext('D.get(car,car,{pin:true})',C);jobs[1].ok();await flush();
  clock+=1;vm.runInContext('D.get(b,b)',C);jobs[2].ok();await flush();
+ assert.deepEqual([...C.ready],['a','car!','b'],'only a pinned image is reported as pinned (it alone asks for a redraw)');
  assert.equal(vm.runInContext('D.snapshot().pixels',C),110,'over budget only by the pinned image');assert.deepEqual(closed,['a'],'oldest unpinned image closed first');
  clock+=1;vm.runInContext('D.get(c,c)',C);jobs[3].ok();await flush();
  assert.deepEqual(closed,['a','b']);assert.equal(vm.runInContext('D.get(car,car).name',C),'car','pinned atlas was evicted');

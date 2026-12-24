@@ -23,8 +23,8 @@ function createDecodedImages(maxPixels, env = {}) {
       const rec = { bitmap: null, pixels: (img.width || img.w || 0) * (img.height || img.h || 0), used: now(), pin: !!opt.pin };
       entries.set(key, rec);
       decode(img).then(bitmap => { if (entries.get(key) !== rec) { close({ bitmap }); return; }
-        rec.bitmap = bitmap; rec.used = now(); pixels += rec.pixels; trim(rec); onReady(key); },
-        () => { if (entries.get(key) === rec) entries.delete(key); failed.add(key); onReady(key); });
+        rec.bitmap = bitmap; rec.used = now(); pixels += rec.pixels; trim(rec); onReady(key, rec.pin); },
+        () => { if (entries.get(key) === rec) entries.delete(key); failed.add(key); onReady(key, rec.pin); });
       return null;
     },
     pending(key) { const e = entries.get(key); return !!e && !e.bitmap; },
@@ -34,4 +34,5 @@ function createDecodedImages(maxPixels, env = {}) {
   };
 }
 const COARSE_DECODE = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
-const decodedImages = createDecodedImages(COARSE_DECODE ? 16e6 : 32e6, { onReady: () => { if (typeof requestWorldRender === 'function') requestWorldRender(); } });
+// 다시 그리기 요청은 계속 들고 있는 그림(pin)이 준비됐을 때만: 체형 시트는 다음에 그릴 때 쓰면 되고, 풀릴 때마다 요청하면 멈춘 화면이 계속 그려진다
+const decodedImages = createDecodedImages(COARSE_DECODE ? 16e6 : 32e6, { onReady: (key, pin) => { if (pin && typeof requestWorldRender === 'function') requestWorldRender(); } });
