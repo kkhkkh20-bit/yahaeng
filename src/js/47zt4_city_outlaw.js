@@ -196,11 +196,11 @@ function olActions(out) {
   return out;
 }
 function olUpdate(dt) { if (!STAGE.cityLife || !S.guards) return; olRudeUpdate(dt); olPopUpdate(); }
-if (typeof cityActionList === 'function') { const _cal = cityActionList; cityActionList = function () { const out = _cal.apply(this, arguments); return STAGE.cityLife ? olActions(out) : out; }; }
-if (typeof staffUpdate === 'function') { const _su = staffUpdate; staffUpdate = function (dt) { const r = _su.apply(this, arguments); olUpdate(dt); return r; }; }
-if (typeof staffSpawn === 'function') { const _ss = staffSpawn; staffSpawn = function (bi) { const r = _ss.apply(this, arguments); return STAGE.cityLife ? olStationStaff(bi, r) : r; }; }
-if (typeof staffInit === 'function') { const _si = staffInit; staffInit = function () { _si.apply(this, arguments); S.olRude = null; S.olRudeNext = null; S.olPop = null; S.olEmpty = {}; S.olSt = {}; S.olPopT = 0; }; }
-if (typeof brawlHit === 'function') { const _bh = brawlHit; brawlHit = function (g) { const r = _bh.apply(this, arguments); if (STAGE.cityLife && g && g.rude) olRudeHit(g); return r; }; }
+cityHooks.map('cityActionList', out => STAGE.cityLife ? olActions(out) : out);
+cityHooks.after('staffUpdate', dt => olUpdate(dt));
+cityHooks.map('staffSpawn', (list, bi) => STAGE.cityLife ? olStationStaff(bi, list) : list);
+cityHooks.after('staffInit', () => { S.olRude = null; S.olRudeNext = null; S.olPop = null; S.olEmpty = {}; S.olSt = {}; S.olPopT = 0; });
+cityHooks.after('brawlHit', g => { if (STAGE.cityLife && g && g.rude) olRudeHit(g); });
 if (typeof FREE_ACH !== 'undefined') FREE_ACH.push(
   ['mugger', '길거리 강도', '행인 10명 털기', s => (s.mugged || 0) >= 10, 60], ['teach', '참교육', '시비꾼 3명 혼내기', s => (s.rudeTaught || 0) >= 3, 60],
   ['heist', '지구대 털이', '지구대 금고 털기', s => (s.stationRob || 0) >= 1, 150], ['ghost', '유령 동네', '한 동네를 텅 비우기', s => (s.emptied || 0) >= 1, 50]);

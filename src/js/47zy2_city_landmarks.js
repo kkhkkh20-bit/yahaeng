@@ -252,8 +252,9 @@ function lmSceneUpdate() {
   if (best) L.active.push(sceneSpawn(best));
 }
 // ---- 이어 붙이기: 땅 소품 앞, 정면 간판 뒤, 어둠 뒤 불빛, 직원 갱신(0.5초마다 장면)
-if (typeof drawStreetDeco === 'function') { const _d = drawStreetDeco; drawStreetDeco = function () { drawLandmarksGround(); const r = _d.apply(this, arguments); drawLandmarkSceneProps(); return r; }; }
-if (typeof drawStreetDecoGlow === 'function') { const _g = drawStreetDecoGlow; drawStreetDecoGlow = function () { const r = _g.apply(this, arguments); drawLandmarksGlow(); return r; }; }
-if (typeof drawStoreSigns === 'function') { const _s = drawStoreSigns; drawStoreSigns = function (b) { drawLandmarkWall(b); return _s.apply(this, arguments); }; }
-if (typeof staffUpdate === 'function') { const _u = staffUpdate; staffUpdate = function (dt) { const r = _u.apply(this, arguments); if (STAGE.cityLife && S && ((S.lmT = (S.lmT || 0) - (dt || 0)) <= 0)) { S.lmT = 1; lmSceneUpdate(); } return r; }; }
+cityHooks.before('drawStreetDeco', () => drawLandmarksGround());
+cityHooks.after('drawStreetDeco', () => drawLandmarkSceneProps());
+cityHooks.after('drawStreetDecoGlow', () => drawLandmarksGlow());
+cityHooks.before('drawStoreSigns', b => drawLandmarkWall(b));
+cityHooks.after('staffUpdate', dt => { if (STAGE.cityLife && S && ((S.lmT = (S.lmT || 0) - (dt || 0)) <= 0)) { S.lmT = 1; lmSceneUpdate(); } });
 window.__cityLandmarks = () => ({ LM, active: S?.lm?.active || [], off: v => { LM_OFF = !!v; } });   // 시험·점검용

@@ -57,9 +57,9 @@ function karmaUpdate() {
   if (!STAGE.cityLife || !S.fst) return; if ((S.kmT = (S.kmT || 0) - 1) > 0) return; S.kmT = 30;   // 0.5초쯤마다
   karmaCorpses(); karmaStreet();
 }
-if (typeof npcDown === 'function') { const _nd = npcDown; npcDown = function (o, by) { const n = (S.corpses || []).length, r = _nd.apply(this, arguments); const c = S.corpses && S.corpses[S.corpses.length - 1]; if (c && S.corpses.length > n && c.g === o) c.kmBy = by || null; return r; }; }   // 누가 쓰러뜨렸나 (다른 사람이 한 일은 내 성향이 아니다)
+cityHooks.around('npcDown', (next, o, by, lethal) => { const n = (S.corpses || []).length, r = next(o, by, lethal); const c = S.corpses && S.corpses[S.corpses.length - 1]; if (c && S.corpses.length > n && c.g === o) c.kmBy = by || null; return r; });   // 누가 쓰러뜨렸나 (다른 사람이 한 일은 내 성향이 아니다)
 // 신고 · 가게 값
-if (typeof repWitnessMul === 'function') { const _rw = repWitnessMul; repWitnessMul = function (x, y) { const r = _rw.apply(this, arguments); if (!STAGE.cityLife) return r; const t = karmaTier(); return r * [0.75, 0.9, 1, 1.15, 1.3][t]; }; }
-if (typeof repPrice === 'function') { const _rp = repPrice; repPrice = function (p) { const r = _rp.apply(this, arguments); if (!STAGE.cityLife) return r; const t = karmaTier(); return Math.max(1, Math.round(r * [0.9, 0.95, 1, 1.1, 1.2][t])); }; }
-if (typeof staffUpdate === 'function') { const _su = staffUpdate; staffUpdate = function (dt) { const r = _su.apply(this, arguments); karmaUpdate(); return r; }; }
-if (typeof staffInit === 'function') { const _si = staffInit; staffInit = function () { _si.apply(this, arguments); S.kmCi = (S.corpses || []).length; S.kmSayT = S.t + 20; }; }
+cityHooks.map('repWitnessMul', r => STAGE.cityLife ? r * [0.75, 0.9, 1, 1.15, 1.3][karmaTier()] : r);
+cityHooks.map('repPrice', r => STAGE.cityLife ? Math.max(1, Math.round(r * [0.9, 0.95, 1, 1.1, 1.2][karmaTier()])) : r);
+cityHooks.after('staffUpdate', () => karmaUpdate());
+cityHooks.after('staffInit', () => { S.kmCi = (S.corpses || []).length; S.kmSayT = S.t + 20; });

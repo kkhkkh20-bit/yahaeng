@@ -69,4 +69,4 @@ function outfitEvict() {
   const old = keys.filter(k => k !== keep && k.split('@')[0] !== 'ninja' && now - (prVar[k].lu || 0) > 20000).sort((a, b) => (prVar[a].lu || 0) - (prVar[b].lu || 0));
   for (const k of old.slice(0, Math.max(0, keys.length - 36))) { delete prVar[k]; delete prVar[k + '_ol']; }
 }
-if (typeof staffUpdate === 'function') { const _ou = staffUpdate; staffUpdate = function (dt) { const r = _ou.apply(this, arguments); outfitEvict(); return r; }; }
+cityHooks.after('staffUpdate', () => outfitEvict());

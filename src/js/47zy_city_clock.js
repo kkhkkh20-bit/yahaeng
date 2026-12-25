@@ -111,16 +111,16 @@ function clockDrawMini(x) {
   x.font = '700 ' + Math.round(h * 0.72) + 'px ' + UI_FONT_FAMILY; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, px + w / 2, py + h / 2 + 1); x.restore();
 }
 // ---- 이어 붙이기 (가게 일꾼·거리 생활과 같은 갈고리)
-if (typeof staffInit === 'function') { const _ci = staffInit; staffInit = function () { _ci(); clockInit(); }; }
-if (typeof staffUpdate === 'function') { const _cu = staffUpdate; staffUpdate = function (dt) { _cu(dt); if (!STAGE.cityLife || !S.clock) return; clockUpdate(dt); if ((S.nightPpl.t -= dt) <= 0) { S.nightPpl.t = 2; nightPeople(); } }; }
-if (typeof drawMiniCity === 'function') { const _dm = drawMiniCity; drawMiniCity = function (x, T) { _dm(x, T); if (STAGE.cityLife) clockDrawMini(x); }; }
-if (typeof drawGuard === 'function') { const _dg = drawGuard; drawGuard = function (g) {
-  if (!g.drunk && !g.sweeper) return _dg(g);
-  if (g.drunk) { ctx.save(); ctx.translate(Math.round(Math.sin(S.t * 2.2 + g.id) * 4), 0); const r = _dg(g); ctx.restore(); return r; }
-  const r = _dg(g), sw = Math.sin(S.t * 5 + g.id) * 3, x = Math.round(g.x + 10 + sw), y = Math.round(g.y - 22);   // 빗자루: 자루 + 솔
+cityHooks.after('staffInit', () => clockInit());
+cityHooks.after('staffUpdate', dt => { if (!STAGE.cityLife || !S.clock) return; clockUpdate(dt); if ((S.nightPpl.t -= dt) <= 0) { S.nightPpl.t = 2; nightPeople(); } });
+cityHooks.after('drawMiniCity', x => { if (STAGE.cityLife) clockDrawMini(x); });
+cityHooks.around('drawGuard', (next, g) => {
+  if (!g.drunk && !g.sweeper) return next(g);
+  if (g.drunk) { ctx.save(); ctx.translate(Math.round(Math.sin(S.t * 2.2 + g.id) * 4), 0); const r = next(g); ctx.restore(); return r; }
+  const r = next(g), sw = Math.sin(S.t * 5 + g.id) * 3, x = Math.round(g.x + 10 + sw), y = Math.round(g.y - 22);   // 빗자루: 자루 + 솔
   ctx.fillStyle = '#8a6a3a'; for (let k = 0; k < 9; k++) ctx.fillRect(x + Math.round(k * 0.6), y + k * 3, 2, 3);
-  ctx.fillStyle = '#c8b070'; ctx.fillRect(x + 2, y + 26, 9, 4); ctx.fillStyle = '#9a8450'; ctx.fillRect(x + 3, y + 30, 7, 2); return r; }; }
-if (typeof shopAction === 'function') { const _sa = shopAction; shopAction = function () { const r = _sa(); const C = r && r.k === 'shop' && STAGE.cityLife && BLD[r.s.b];
+  ctx.fillStyle = '#c8b070'; ctx.fillRect(x + 2, y + 26, 9, 4); ctx.fillStyle = '#9a8450'; ctx.fillRect(x + 3, y + 30, 7, 2); return r; });
+cityHooks.map('shopAction', r => { const C = r && r.k === 'shop' && STAGE.cityLife && BLD[r.s.b];
   const P = S.player, inside = C && bldAt(Math.floor(P.x / TILE), Math.floor(P.y / TILE)) === r.s.b && (S.staffB?.get(r.s.b) || []).some(g => npcAlive(g) && !g.off);   // 문 닫기 전에 들어와 있던 손님은 직원이 마저 받는다
   if (C && !floorOpen(C, 0) && !inside) return { k: 'evAct', at: r.at, label: `${r.s.name} · 영업 끝`, fn: () => toast(`${r.s.name}은 문을 닫았다. 저녁 8시에 다시 연다`, 2.4) };
-  return r; }; }
+  return r; });

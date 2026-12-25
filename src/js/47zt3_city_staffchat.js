@@ -153,6 +153,6 @@ function staffChatWatch() {
     g.chatHurt = true; const m = chatMem(chatKey(g)); m.hurt++; if (dist(g.x, g.y, P.x, P.y) < 500 && typeof addRep === 'function') addRep(evDist(g.x, g.y), -6); }
   staffFavorUpdate();
 }
-if (typeof cityActionList === 'function') { const _cal = cityActionList; cityActionList = function () { const out = _cal.apply(this, arguments); if (STAGE.cityLife && !S.player.car) { const a = staffChatAction(); if (a) out.push(a); } return out; }; }
-if (typeof staffInit === 'function') { const _si = staffInit; staffInit = function () { _si.apply(this, arguments); S.staffMem = new Map(); S.staffFavor = null; S.staffChat = null; }; }
-if (typeof staffUpdate === 'function') { const _su = staffUpdate; staffUpdate = function (dt) { const r = _su.apply(this, arguments); if (STAGE.cityLife) staffChatWatch(); return r; }; }
+cityHooks.map('cityActionList', out => { if (STAGE.cityLife && !S.player.car) { const a = staffChatAction(); if (a) out.push(a); } return out; });
+cityHooks.after('staffInit', () => { S.staffMem = new Map(); S.staffFavor = null; S.staffChat = null; });
+cityHooks.after('staffUpdate', () => { if (STAGE.cityLife) staffChatWatch(); });

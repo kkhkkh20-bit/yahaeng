@@ -192,7 +192,7 @@ function drawLifeExtras(g) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(120,200,255,.22)'; ctx.fillRect(hx - 4, hy - 9, 9, 9); ctx.restore();
     ctx.fillStyle = '#bfefff'; ctx.fillRect(hx - 1, hy - 2, 2, 3); }
 }
-if (typeof drawGuard === 'function') { const _dg = drawGuard; drawGuard = function (g) { const r = _dg(g); if (STAGE.cityLife) drawLifeExtras(g); return r; }; }
-if (typeof drawCarScorch === 'function') { const _dc = drawCarScorch; drawCarScorch = function () { _dc(); drawLifeBags(); }; }   // 바닥 그림 차례(차보다 먼저)
-if (typeof staffInit === 'function') { const _si = staffInit; staffInit = function () { _si(); streetLifeInit(); }; }
-if (typeof staffUpdate === 'function') { const _su = staffUpdate; staffUpdate = function (dt) { _su(dt); streetLifeUpdate(dt); }; }
+cityHooks.after('drawGuard', g => { if (STAGE.cityLife) drawLifeExtras(g); });
+cityHooks.after('drawCarScorch', () => drawLifeBags());   // 바닥 그림 차례(차보다 먼저)
+cityHooks.after('staffInit', () => streetLifeInit());
+cityHooks.after('staffUpdate', dt => streetLifeUpdate(dt));

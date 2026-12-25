@@ -233,4 +233,4 @@ function sdSmashUpdate() {
       if (typeof fireEmit === 'function') fireEmit(v, 'debris', 6, { x: ox, y: oy });
       if (S.player.car === v && typeof hitJuice === 'function') hitJuice({ x: ox, y: oy }, v.a, 0.6, false, false); } }
 }
-if (typeof cityUpdate === 'function') { const _cu = cityUpdate; cityUpdate = function (dt) { const r = _cu.apply(this, arguments); sdSmashUpdate(); return r; }; }
+cityHooks.after('cityUpdate', () => sdSmashUpdate());

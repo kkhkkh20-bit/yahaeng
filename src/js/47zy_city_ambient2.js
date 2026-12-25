@@ -149,6 +149,6 @@ function drawAmbientAbove() {
   ctx.restore();
 }
 // 거리 소품 그리기에 붙인다 (frame.js는 손대지 않는다): 땅 단계 = 소품 다음, 위 단계 = 소품 불빛 다음
-if (typeof drawStreetDeco === 'function') { const _d = drawStreetDeco; drawStreetDeco = function () { const r = _d.apply(this, arguments); drawAmbientGround(); return r; }; }
-if (typeof drawStreetDecoGlow === 'function') { const _g = drawStreetDecoGlow; drawStreetDecoGlow = function () { const r = _g.apply(this, arguments); drawAmbientAbove(); return r; }; }
-if (typeof cityUpdate === 'function') { const _cu = cityUpdate; cityUpdate = function (dt) { const r = _cu.apply(this, arguments); if (AM && ((AM.t -= dt) <= 0)) { AM.t = 0.1; amUpdate(); } return r; }; }
+cityHooks.after('drawStreetDeco', () => drawAmbientGround());
+cityHooks.after('drawStreetDecoGlow', () => drawAmbientAbove());
+cityHooks.after('cityUpdate', dt => { if (AM && ((AM.t -= dt) <= 0)) { AM.t = 0.1; amUpdate(); } });

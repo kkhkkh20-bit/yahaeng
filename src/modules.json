@@ -54,6 +54,10 @@
       "group": "runtime"
     },
     {
+      "path": "runtime/hooks.js",
+      "group": "runtime"
+    },
+    {
       "path": "graphics/kit.js",
       "group": "graphics"
     },
@@ -559,6 +563,10 @@
     },
     {
       "path": "47zy_city_clock.js",
+      "group": "city"
+    },
+    {
+      "path": "47zz0_city_extend.js",
       "group": "city"
     },
     {

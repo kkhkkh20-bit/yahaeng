@@ -17,13 +17,13 @@ function copTookDown(o, cop) {
     evGone(o); } } });
 }
 // npcDown 을 한 겹 더: 범죄자가 사람을 해치면 신고 / 경찰이 범죄자를 쓰러뜨리면 연행
-if (typeof npcDown === 'function') { const _nd = npcDown; npcDown = function (o, by, lethal) { const was = !o || !npcAlive(o); const E = S.ev, evil = !was && STAGE.cityLife && E && !E.done && E.def?.villain && (E.def.focus?.(E) === o || E.crew?.members?.includes(o) || E.thugs?.includes(o)) && !o.knifeman ? E : null; const r = _nd(o, by, lethal); if (was) { if (o) o.downNpc = false; return r; }  /* 이미 쓰러진 사람에게 또 온 호출: 누가 쓰러뜨렸는지 덮어쓰지 않는다 */
+cityHooks.around('npcDown', (next, o, by, lethal) => { const was = !o || !npcAlive(o); const E = S.ev, evil = !was && STAGE.cityLife && E && !E.done && E.def?.villain && (E.def.focus?.(E) === o || E.crew?.members?.includes(o) || E.thugs?.includes(o)) && !o.knifeman ? E : null; const r = next(o, by, lethal); if (was) { if (o) o.downNpc = false; return r; }  /* 이미 쓰러진 사람에게 또 온 호출: 누가 쓰러뜨렸는지 덮어쓰지 않는다 */
   if (o) o.downBy = by && by !== S.player ? (by.police ? 'police' : 'npc') : (o.downNpc ? 'npc' : 'me'); if (o) o.downNpc = false;
   if (STAGE.cityLife && by && by !== S.player && o) {
     if (by.police && (o.criminal || o.cfight || evil) && !o.knifeman) { copTookDown(o, by); if (evil && !evil.paid) { evil.paid = true; evEnd(evil, '(한발 늦었네. 이번 건 경찰 몫이야.)', false); } }
     else if (evil && !evil.paid) { evil.paid = true; evEnd(evil, '(누가 먼저 손봤네. 이번 건 내 몫이 아니다.)', false); }   /* 조직원·차 사고로 쓰러진 악당: 내 공이 아니다 */  /* 사건 악당을 경찰이 쓰러뜨렸으면 내 몫이 아니다 */
     else if (!by.police && !by.fac && o.civ && !by.knifeman) {  /* 흉기 난동범은 경찰도 못 막는다 (그 사건 몫은 내 것) */ by.criminal = true; policeCall(o.x, o.y, by); } }
-  return r; }; }
+  return r; });
 // ---- 주민끼리 시비
 function quarrelStart() {
   const P = S.player, cand = S.guards.filter(g => g.civ && npcAlive(g) && !g.off && !g.evt && !g.crew && !g.child && !g.dog && !g.student && !g.cfight && !g.fist && g.state === 'PATROL' && !flOf(g) && !g.z && dist(g.x, g.y, P.x, P.y) < 650 && dist(g.x, g.y, P.x, P.y) > 120);
