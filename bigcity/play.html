@@ -3360,7 +3360,7 @@ body.touch #hud #quickItems>button{border-radius:2px;background:#101e28c9;border
       <button class="ghost" id="btnNewCampaign" type="button" hidden>처음부터 시작</button>
     </nav>
   </div>
-  <footer class="title-footer"><span>잠입 · 암살 · 추적</span><span>v272 · 2026-12-24</span></footer>
+  <footer class="title-footer"><span>잠입 · 암살 · 추적</span><span>v272 · 2026-12-25</span></footer>
 </div>
 
 <dialog id="caseBoard" aria-labelledby="caseBoardTitle"><header class="case-board-head"><div><small>작전 목표 · 금성회 해체</small><h2 id="caseBoardTitle">끊어진 보고선</h2><p id="casePressure"></p></div><button type="button" id="btnCaseClose" aria-label="조직도 닫기">닫기 ×</button></header><div class="case-board-body"><div id="caseHierarchy" aria-label="금성회 간부 조직도"></div><aside id="caseDetail" aria-live="polite"></aside></div><footer><span id="caseProgress"></span><small>간부 처치 → 새 단서 → 상급자 신원과 동선 확인</small></footer></dialog>
@@ -3478,7 +3478,7 @@ body.touch #hud #quickItems>button{border-radius:2px;background:#101e28c9;border
       <button class="pz-big" id="btnRestart2" type="button">처음부터</button>
       <button class="pz-big" id="btnMenu2" type="button">의뢰 선택</button>
       <button class="pz-big" id="btnSet2" type="button">설정</button>
-      <small class="fx-sub" id="pauseVersion">v272 · 2026-12-24</small>
+      <small class="fx-sub" id="pauseVersion">v272 · 2026-12-25</small>
     </div>
     <div class="pz-side">
       <div class="pz-todo"><small>추적할 의뢰 목표</small><div id="missionGoals"></div></div>
@@ -7340,6 +7340,41 @@ function createDecodedImages(maxPixels, env = {}) {
 const COARSE_DECODE = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
 // 다시 그리기 요청은 계속 들고 있는 그림(pin)이 준비됐을 때만: 체형 시트는 다음에 그릴 때 쓰면 되고, 풀릴 때마다 요청하면 멈춘 화면이 계속 그려진다
 const decodedImages = createDecodedImages(COARSE_DECODE ? 16e6 : 32e6, { onReady: (key, pin) => { if (pin && typeof requestWorldRender === 'function') requestWorldRender(); } });
+
+// 확장 자리: 나중에 붙는 기능이 기존 함수를 덮어쓰는 대신 여기에 등록한다.
+// 예전에는 모듈마다 `const _old = f; f = function () { _old(); 내 것(); }` 를 써서 한 함수가 일곱 겹까지 쌓였고,
+// 무엇이 어떤 순서로 붙었는지 보려면 파일을 다 뒤져야 했다. 이제 목록은 snapshot() 으로, 연결은 47zz0_city_extend.js 한 곳에서 본다.
+//   before(이름, fn)   원래 함수 앞에서        fn(...인자)
+//   after(이름, fn)    원래 함수 뒤에서        fn(...인자)          결과는 그대로
+//   map(이름, fn)      결과를 바꾼다           fn(결과, ...인자)
+//   around(이름, fn)   감싼다                  fn(next, ...인자)     next(...인자) 로 안쪽을 부른다
+//   extend(이름, 원래)  위 등록을 거치는 함수를 돌려준다
+// 순서: 먼저 등록한 것이 안쪽. 뒤에서 붙는 것(after · map)은 등록한 차례대로, 앞에서 붙는 것(before)은 거꾸로 돈다.
+function createHooks() {
+  const lists = new Map(), extended = new Set();
+  const list = name => { let L = lists.get(name); if (!L) lists.set(name, L = []); return L; };
+  const add = kind => (name, fn) => { if (typeof fn !== 'function') throw new TypeError('hook ' + name + ': 함수가 아니다'); list(name).push({ kind, fn }); };
+  const call = (L, i, base, args) => {
+    if (i < 0) return base(...args);
+    const { kind, fn } = L[i];
+    if (kind === 'around') return fn((...a) => call(L, i - 1, base, a), ...args);
+    if (kind === 'before') { fn(...args); return call(L, i - 1, base, args); }
+    const r = call(L, i - 1, base, args);
+    if (kind === 'map') return fn(r, ...args);
+    fn(...args); return r;
+  };
+  return {
+    before: add('before'), after: add('after'), map: add('map'), around: add('around'),
+    extend(name, base) {
+      if (typeof base !== 'function') throw new TypeError('extend ' + name + ': 원래 함수가 없다');
+      if (extended.has(name)) throw new Error('extend ' + name + ': 두 번 연결했다');
+      extended.add(name); const L = list(name); return (...args) => call(L, L.length - 1, base, args);
+    },
+    unconnected: () => [...lists.keys()].filter(n => !extended.has(n)),   // 등록은 했는데 연결이 빠진 이름 (있으면 그 기능은 돌지 않는다)
+    snapshot: () => Object.fromEntries([...lists].map(([n, L]) => [n, L.map(h => h.kind)])),
+  };
+}
+const cityHooks = createHooks();
 
 // ---------------------------------------------------------------- 그래픽
 const atlas = createRenderImage();
@@ -20223,11 +20258,11 @@ function killHowNow(o) {
 }
 // 손맛: 내가 쓰러뜨린 순간 아주 짧게 멈칫 (히트스톱) + 흔들림 — 방식마다 세기가 다르다
 const HIT_FEEL = { melee: [0.06, 0.12], car: [0.08, 0.3], gun: [0.035, 0.08], boom: [0.1, 0.45], fire: [0.05, 0.15], crush: [0.1, 0.4], basement: [0, 0], env_booth: [0.14, 0.3], env_cardoor: [0.14, 0.3], env_traffic: [0.12, 0.35], env_river: [0.08, 0.1], env_wall: [0.12, 0.25] };
-if (typeof npcDown === 'function') { const _npcDown = npcDown; npcDown = function (o, by, lethal) { if (STAGE.cityLife && o && npcAlive(o)) { o.killHow = by && by !== S.player || o.downNpc ? 'npc' : killHowNow(o);
+cityHooks.before('npcDown', (o, by) => { if (STAGE.cityLife && o && npcAlive(o)) { o.killHow = by && by !== S.player || o.downNpc ? 'npc' : killHowNow(o);
     const f = o.killHow !== 'npc' && dist(o.x, o.y, S.player.x, S.player.y) < 700 && HIT_FEEL[o.killHow]; if (f) { S.hitStop = Math.max(S.hitStop || 0, f[0]); S.shakeT = Math.max(S.shakeT || 0, f[1]);
       const P = S.player, k = o.killHow, pw = k === 'melee' ? 1.8 : k === 'gun' ? 1.1 : k === 'car' ? 0 : k === 'boom' || k === 'crush' ? 2.2 : k.startsWith('env_') ? 1.9 : 1.2;   /* 쓰러뜨리는 한 방 (차는 원래 충돌 연출로 충분) */
       if (pw && o.hitT !== S.t && typeof hitJuice === 'function') hitJuice(o, Math.atan2(o.y - P.y, o.x - P.x), pw, true, k === 'gun'); } }   /* 주먹 마무리는 47zp 가 이미 했다 · 총에 맞으면 뒤로 밀린다 */
-  return _npcDown(o, by, lethal); }; }
+});
 // 쓰러진 놈의 방식 (사고·독은 시체 기록에 남는다)
 function killHowOf(g) {
   const c = (S.corpses || []).find(c => c.g === g || c.guardId === g.id);
@@ -20549,13 +20584,13 @@ function copTookDown(o, cop) {
     evGone(o); } } });
 }
 // npcDown 을 한 겹 더: 범죄자가 사람을 해치면 신고 / 경찰이 범죄자를 쓰러뜨리면 연행
-if (typeof npcDown === 'function') { const _nd = npcDown; npcDown = function (o, by, lethal) { const was = !o || !npcAlive(o); const E = S.ev, evil = !was && STAGE.cityLife && E && !E.done && E.def?.villain && (E.def.focus?.(E) === o || E.crew?.members?.includes(o) || E.thugs?.includes(o)) && !o.knifeman ? E : null; const r = _nd(o, by, lethal); if (was) { if (o) o.downNpc = false; return r; }  /* 이미 쓰러진 사람에게 또 온 호출: 누가 쓰러뜨렸는지 덮어쓰지 않는다 */
+cityHooks.around('npcDown', (next, o, by, lethal) => { const was = !o || !npcAlive(o); const E = S.ev, evil = !was && STAGE.cityLife && E && !E.done && E.def?.villain && (E.def.focus?.(E) === o || E.crew?.members?.includes(o) || E.thugs?.includes(o)) && !o.knifeman ? E : null; const r = next(o, by, lethal); if (was) { if (o) o.downNpc = false; return r; }  /* 이미 쓰러진 사람에게 또 온 호출: 누가 쓰러뜨렸는지 덮어쓰지 않는다 */
   if (o) o.downBy = by && by !== S.player ? (by.police ? 'police' : 'npc') : (o.downNpc ? 'npc' : 'me'); if (o) o.downNpc = false;
   if (STAGE.cityLife && by && by !== S.player && o) {
     if (by.police && (o.criminal || o.cfight || evil) && !o.knifeman) { copTookDown(o, by); if (evil && !evil.paid) { evil.paid = true; evEnd(evil, '(한발 늦었네. 이번 건 경찰 몫이야.)', false); } }
     else if (evil && !evil.paid) { evil.paid = true; evEnd(evil, '(누가 먼저 손봤네. 이번 건 내 몫이 아니다.)', false); }   /* 조직원·차 사고로 쓰러진 악당: 내 공이 아니다 */  /* 사건 악당을 경찰이 쓰러뜨렸으면 내 몫이 아니다 */
     else if (!by.police && !by.fac && o.civ && !by.knifeman) {  /* 흉기 난동범은 경찰도 못 막는다 (그 사건 몫은 내 것) */ by.criminal = true; policeCall(o.x, o.y, by); } }
-  return r; }; }
+  return r; });
 // ---- 주민끼리 시비
 function quarrelStart() {
   const P = S.player, cand = S.guards.filter(g => g.civ && npcAlive(g) && !g.off && !g.evt && !g.crew && !g.child && !g.dog && !g.student && !g.cfight && !g.fist && g.state === 'PATROL' && !flOf(g) && !g.z && dist(g.x, g.y, P.x, P.y) < 650 && dist(g.x, g.y, P.x, P.y) > 120);
@@ -21212,10 +21247,10 @@ function drawLifeExtras(g) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(120,200,255,.22)'; ctx.fillRect(hx - 4, hy - 9, 9, 9); ctx.restore();
     ctx.fillStyle = '#bfefff'; ctx.fillRect(hx - 1, hy - 2, 2, 3); }
 }
-if (typeof drawGuard === 'function') { const _dg = drawGuard; drawGuard = function (g) { const r = _dg(g); if (STAGE.cityLife) drawLifeExtras(g); return r; }; }
-if (typeof drawCarScorch === 'function') { const _dc = drawCarScorch; drawCarScorch = function () { _dc(); drawLifeBags(); }; }   // 바닥 그림 차례(차보다 먼저)
-if (typeof staffInit === 'function') { const _si = staffInit; staffInit = function () { _si(); streetLifeInit(); }; }
-if (typeof staffUpdate === 'function') { const _su = staffUpdate; staffUpdate = function (dt) { _su(dt); streetLifeUpdate(dt); }; }
+cityHooks.after('drawGuard', g => { if (STAGE.cityLife) drawLifeExtras(g); });
+cityHooks.after('drawCarScorch', () => drawLifeBags());   // 바닥 그림 차례(차보다 먼저)
+cityHooks.after('staffInit', () => streetLifeInit());
+cityHooks.after('staffUpdate', dt => streetLifeUpdate(dt));
 
 // ---------------------------------------------------------------- 자유 모드 알바생과 말하기 (47zt 가게 일꾼)
 // 가게 안 일꾼 곁에서 [말 걸기]: 인사 → 잡담 · 동네 소문 · 물건 사기 · 부탁 중에서 고른다 (가게 창 shopPanel 을 대화 창으로 쓴다 — 터치도 된다).
@@ -21372,9 +21407,9 @@ function staffChatWatch() {
     g.chatHurt = true; const m = chatMem(chatKey(g)); m.hurt++; if (dist(g.x, g.y, P.x, P.y) < 500 && typeof addRep === 'function') addRep(evDist(g.x, g.y), -6); }
   staffFavorUpdate();
 }
-if (typeof cityActionList === 'function') { const _cal = cityActionList; cityActionList = function () { const out = _cal.apply(this, arguments); if (STAGE.cityLife && !S.player.car) { const a = staffChatAction(); if (a) out.push(a); } return out; }; }
-if (typeof staffInit === 'function') { const _si = staffInit; staffInit = function () { _si.apply(this, arguments); S.staffMem = new Map(); S.staffFavor = null; S.staffChat = null; }; }
-if (typeof staffUpdate === 'function') { const _su = staffUpdate; staffUpdate = function (dt) { const r = _su.apply(this, arguments); if (STAGE.cityLife) staffChatWatch(); return r; }; }
+cityHooks.map('cityActionList', out => { if (STAGE.cityLife && !S.player.car) { const a = staffChatAction(); if (a) out.push(a); } return out; });
+cityHooks.after('staffInit', () => { S.staffMem = new Map(); S.staffFavor = null; S.staffChat = null; });
+cityHooks.after('staffUpdate', () => { if (STAGE.cityLife) staffChatWatch(); });
 
 // ---------------------------------------------------------------- 자유 모드 옷차림: 사람마다 다른 옷 (밤 을지로 거리)
 // 고정 팔레트 20벌 대신, 사람마다(번호로 정해진 대로) '차림새'를 고르고 그 차림새에 어울리는 색 묶음에서 웃옷·아래옷·신발·머리·피부를 고른다.
@@ -21447,7 +21482,7 @@ function outfitEvict() {
   const old = keys.filter(k => k !== keep && k.split('@')[0] !== 'ninja' && now - (prVar[k].lu || 0) > 20000).sort((a, b) => (prVar[a].lu || 0) - (prVar[b].lu || 0));
   for (const k of old.slice(0, Math.max(0, keys.length - 36))) { delete prVar[k]; delete prVar[k + '_ol']; }
 }
-if (typeof staffUpdate === 'function') { const _ou = staffUpdate; staffUpdate = function (dt) { const r = _ou.apply(this, arguments); outfitEvict(); return r; }; }
+cityHooks.after('staffUpdate', () => outfitEvict());
 
 // ---------------------------------------------------------------- 자유 모드 무법: 돈 뺏기 · 시비꾼 · 동네 비우기 · 지구대 털기
 // 무엇이든 할 수 있다. 대신 본 사람이 있으면 신고하고, 동네가 기억한다.
@@ -21647,11 +21682,11 @@ function olActions(out) {
   return out;
 }
 function olUpdate(dt) { if (!STAGE.cityLife || !S.guards) return; olRudeUpdate(dt); olPopUpdate(); }
-if (typeof cityActionList === 'function') { const _cal = cityActionList; cityActionList = function () { const out = _cal.apply(this, arguments); return STAGE.cityLife ? olActions(out) : out; }; }
-if (typeof staffUpdate === 'function') { const _su = staffUpdate; staffUpdate = function (dt) { const r = _su.apply(this, arguments); olUpdate(dt); return r; }; }
-if (typeof staffSpawn === 'function') { const _ss = staffSpawn; staffSpawn = function (bi) { const r = _ss.apply(this, arguments); return STAGE.cityLife ? olStationStaff(bi, r) : r; }; }
-if (typeof staffInit === 'function') { const _si = staffInit; staffInit = function () { _si.apply(this, arguments); S.olRude = null; S.olRudeNext = null; S.olPop = null; S.olEmpty = {}; S.olSt = {}; S.olPopT = 0; }; }
-if (typeof brawlHit === 'function') { const _bh = brawlHit; brawlHit = function (g) { const r = _bh.apply(this, arguments); if (STAGE.cityLife && g && g.rude) olRudeHit(g); return r; }; }
+cityHooks.map('cityActionList', out => STAGE.cityLife ? olActions(out) : out);
+cityHooks.after('staffUpdate', dt => olUpdate(dt));
+cityHooks.map('staffSpawn', (list, bi) => STAGE.cityLife ? olStationStaff(bi, list) : list);
+cityHooks.after('staffInit', () => { S.olRude = null; S.olRudeNext = null; S.olPop = null; S.olEmpty = {}; S.olSt = {}; S.olPopT = 0; });
+cityHooks.after('brawlHit', g => { if (STAGE.cityLife && g && g.rude) olRudeHit(g); });
 if (typeof FREE_ACH !== 'undefined') FREE_ACH.push(
   ['mugger', '길거리 강도', '행인 10명 털기', s => (s.mugged || 0) >= 10, 60], ['teach', '참교육', '시비꾼 3명 혼내기', s => (s.rudeTaught || 0) >= 3, 60],
   ['heist', '지구대 털이', '지구대 금고 털기', s => (s.stationRob || 0) >= 1, 150], ['ghost', '유령 동네', '한 동네를 텅 비우기', s => (s.emptied || 0) >= 1, 50]);
@@ -21715,12 +21750,12 @@ function karmaUpdate() {
   if (!STAGE.cityLife || !S.fst) return; if ((S.kmT = (S.kmT || 0) - 1) > 0) return; S.kmT = 30;   // 0.5초쯤마다
   karmaCorpses(); karmaStreet();
 }
-if (typeof npcDown === 'function') { const _nd = npcDown; npcDown = function (o, by) { const n = (S.corpses || []).length, r = _nd.apply(this, arguments); const c = S.corpses && S.corpses[S.corpses.length - 1]; if (c && S.corpses.length > n && c.g === o) c.kmBy = by || null; return r; }; }   // 누가 쓰러뜨렸나 (다른 사람이 한 일은 내 성향이 아니다)
+cityHooks.around('npcDown', (next, o, by, lethal) => { const n = (S.corpses || []).length, r = next(o, by, lethal); const c = S.corpses && S.corpses[S.corpses.length - 1]; if (c && S.corpses.length > n && c.g === o) c.kmBy = by || null; return r; });   // 누가 쓰러뜨렸나 (다른 사람이 한 일은 내 성향이 아니다)
 // 신고 · 가게 값
-if (typeof repWitnessMul === 'function') { const _rw = repWitnessMul; repWitnessMul = function (x, y) { const r = _rw.apply(this, arguments); if (!STAGE.cityLife) return r; const t = karmaTier(); return r * [0.75, 0.9, 1, 1.15, 1.3][t]; }; }
-if (typeof repPrice === 'function') { const _rp = repPrice; repPrice = function (p) { const r = _rp.apply(this, arguments); if (!STAGE.cityLife) return r; const t = karmaTier(); return Math.max(1, Math.round(r * [0.9, 0.95, 1, 1.1, 1.2][t])); }; }
-if (typeof staffUpdate === 'function') { const _su = staffUpdate; staffUpdate = function (dt) { const r = _su.apply(this, arguments); karmaUpdate(); return r; }; }
-if (typeof staffInit === 'function') { const _si = staffInit; staffInit = function () { _si.apply(this, arguments); S.kmCi = (S.corpses || []).length; S.kmSayT = S.t + 20; }; }
+cityHooks.map('repWitnessMul', r => STAGE.cityLife ? r * [0.75, 0.9, 1, 1.15, 1.3][karmaTier()] : r);
+cityHooks.map('repPrice', r => STAGE.cityLife ? Math.max(1, Math.round(r * [0.9, 0.95, 1, 1.1, 1.2][karmaTier()])) : r);
+cityHooks.after('staffUpdate', () => karmaUpdate());
+cityHooks.after('staffInit', () => { S.kmCi = (S.corpses || []).length; S.kmSayT = S.t + 20; });
 
 // ---------------------------------------------------------------- 자유 모드 편의점 실내 그림 (구매한 GuttyKreum Corner Store 팩에서 글자 없는 조각만)
 // 편의점·마트 층의 진열대·음료 냉장고·화분을 팩 그림으로 그린다 (32px 원본 · 1.5배 = 한 칸 48px). 그림이 없으면 원래 그림 그대로.
@@ -22074,7 +22109,7 @@ function sdSmashUpdate() {
       if (typeof fireEmit === 'function') fireEmit(v, 'debris', 6, { x: ox, y: oy });
       if (S.player.car === v && typeof hitJuice === 'function') hitJuice({ x: ox, y: oy }, v.a, 0.6, false, false); } }
 }
-if (typeof cityUpdate === 'function') { const _cu = cityUpdate; cityUpdate = function (dt) { const r = _cu.apply(this, arguments); sdSmashUpdate(); return r; }; }
+cityHooks.after('cityUpdate', () => sdSmashUpdate());
 
 // ---------------------------------------------------------------- 자유 모드 살아 있는 잔디테일 (을지로의 밤): 들여다볼수록 보이는 것들
 // 골목 고양이(담 밑에 앉아 꼬리를 흔들다 다가가면 달아난다) · 비둘기 떼(공원·산책로·가게 앞에서 쪼다가 뛰거나 차가 오거나 총소리가 나면 푸드덕 날아간다)
@@ -22227,9 +22262,9 @@ function drawAmbientAbove() {
   ctx.restore();
 }
 // 거리 소품 그리기에 붙인다 (frame.js는 손대지 않는다): 땅 단계 = 소품 다음, 위 단계 = 소품 불빛 다음
-if (typeof drawStreetDeco === 'function') { const _d = drawStreetDeco; drawStreetDeco = function () { const r = _d.apply(this, arguments); drawAmbientGround(); return r; }; }
-if (typeof drawStreetDecoGlow === 'function') { const _g = drawStreetDecoGlow; drawStreetDecoGlow = function () { const r = _g.apply(this, arguments); drawAmbientAbove(); return r; }; }
-if (typeof cityUpdate === 'function') { const _cu = cityUpdate; cityUpdate = function (dt) { const r = _cu.apply(this, arguments); if (AM && ((AM.t -= dt) <= 0)) { AM.t = 0.1; amUpdate(); } return r; }; }
+cityHooks.after('drawStreetDeco', () => drawAmbientGround());
+cityHooks.after('drawStreetDecoGlow', () => drawAmbientAbove());
+cityHooks.after('cityUpdate', dt => { if (AM && ((AM.t -= dt) <= 0)) { AM.t = 0.1; amUpdate(); } });
 
 // ---------------------------------------------------------------- 자유 모드 동네 얼굴: 구역마다 다른 벽 붙이 · 명소 · 작은 장면
 // 1) 1층 벽(문·창 사이 맨벽)에 붙은 것: 포스터·구인/분실 쪽지(뜯는 꼬리표)·낙서 태그·손글씨 간판·스티커·빛바랜 광고·벽화(성수). 구역마다 다른 꾸러미.
@@ -22485,10 +22520,11 @@ function lmSceneUpdate() {
   if (best) L.active.push(sceneSpawn(best));
 }
 // ---- 이어 붙이기: 땅 소품 앞, 정면 간판 뒤, 어둠 뒤 불빛, 직원 갱신(0.5초마다 장면)
-if (typeof drawStreetDeco === 'function') { const _d = drawStreetDeco; drawStreetDeco = function () { drawLandmarksGround(); const r = _d.apply(this, arguments); drawLandmarkSceneProps(); return r; }; }
-if (typeof drawStreetDecoGlow === 'function') { const _g = drawStreetDecoGlow; drawStreetDecoGlow = function () { const r = _g.apply(this, arguments); drawLandmarksGlow(); return r; }; }
-if (typeof drawStoreSigns === 'function') { const _s = drawStoreSigns; drawStoreSigns = function (b) { drawLandmarkWall(b); return _s.apply(this, arguments); }; }
-if (typeof staffUpdate === 'function') { const _u = staffUpdate; staffUpdate = function (dt) { const r = _u.apply(this, arguments); if (STAGE.cityLife && S && ((S.lmT = (S.lmT || 0) - (dt || 0)) <= 0)) { S.lmT = 1; lmSceneUpdate(); } return r; }; }
+cityHooks.before('drawStreetDeco', () => drawLandmarksGround());
+cityHooks.after('drawStreetDeco', () => drawLandmarkSceneProps());
+cityHooks.after('drawStreetDecoGlow', () => drawLandmarksGlow());
+cityHooks.before('drawStoreSigns', b => drawLandmarkWall(b));
+cityHooks.after('staffUpdate', dt => { if (STAGE.cityLife && S && ((S.lmT = (S.lmT || 0) - (dt || 0)) <= 0)) { S.lmT = 1; lmSceneUpdate(); } });
 window.__cityLandmarks = () => ({ LM, active: S?.lm?.active || [], off: v => { LM_OFF = !!v; } });   // 시험·점검용
 
 // ---------------------------------------------------------------- 자유 모드 옥상 살림살이 (한국 옥상)
@@ -22708,19 +22744,39 @@ function clockDrawMini(x) {
   x.font = '700 ' + Math.round(h * 0.72) + 'px ' + UI_FONT_FAMILY; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, px + w / 2, py + h / 2 + 1); x.restore();
 }
 // ---- 이어 붙이기 (가게 일꾼·거리 생활과 같은 갈고리)
-if (typeof staffInit === 'function') { const _ci = staffInit; staffInit = function () { _ci(); clockInit(); }; }
-if (typeof staffUpdate === 'function') { const _cu = staffUpdate; staffUpdate = function (dt) { _cu(dt); if (!STAGE.cityLife || !S.clock) return; clockUpdate(dt); if ((S.nightPpl.t -= dt) <= 0) { S.nightPpl.t = 2; nightPeople(); } }; }
-if (typeof drawMiniCity === 'function') { const _dm = drawMiniCity; drawMiniCity = function (x, T) { _dm(x, T); if (STAGE.cityLife) clockDrawMini(x); }; }
-if (typeof drawGuard === 'function') { const _dg = drawGuard; drawGuard = function (g) {
-  if (!g.drunk && !g.sweeper) return _dg(g);
-  if (g.drunk) { ctx.save(); ctx.translate(Math.round(Math.sin(S.t * 2.2 + g.id) * 4), 0); const r = _dg(g); ctx.restore(); return r; }
-  const r = _dg(g), sw = Math.sin(S.t * 5 + g.id) * 3, x = Math.round(g.x + 10 + sw), y = Math.round(g.y - 22);   // 빗자루: 자루 + 솔
+cityHooks.after('staffInit', () => clockInit());
+cityHooks.after('staffUpdate', dt => { if (!STAGE.cityLife || !S.clock) return; clockUpdate(dt); if ((S.nightPpl.t -= dt) <= 0) { S.nightPpl.t = 2; nightPeople(); } });
+cityHooks.after('drawMiniCity', x => { if (STAGE.cityLife) clockDrawMini(x); });
+cityHooks.around('drawGuard', (next, g) => {
+  if (!g.drunk && !g.sweeper) return next(g);
+  if (g.drunk) { ctx.save(); ctx.translate(Math.round(Math.sin(S.t * 2.2 + g.id) * 4), 0); const r = next(g); ctx.restore(); return r; }
+  const r = next(g), sw = Math.sin(S.t * 5 + g.id) * 3, x = Math.round(g.x + 10 + sw), y = Math.round(g.y - 22);   // 빗자루: 자루 + 솔
   ctx.fillStyle = '#8a6a3a'; for (let k = 0; k < 9; k++) ctx.fillRect(x + Math.round(k * 0.6), y + k * 3, 2, 3);
-  ctx.fillStyle = '#c8b070'; ctx.fillRect(x + 2, y + 26, 9, 4); ctx.fillStyle = '#9a8450'; ctx.fillRect(x + 3, y + 30, 7, 2); return r; }; }
-if (typeof shopAction === 'function') { const _sa = shopAction; shopAction = function () { const r = _sa(); const C = r && r.k === 'shop' && STAGE.cityLife && BLD[r.s.b];
+  ctx.fillStyle = '#c8b070'; ctx.fillRect(x + 2, y + 26, 9, 4); ctx.fillStyle = '#9a8450'; ctx.fillRect(x + 3, y + 30, 7, 2); return r; });
+cityHooks.map('shopAction', r => { const C = r && r.k === 'shop' && STAGE.cityLife && BLD[r.s.b];
   const P = S.player, inside = C && bldAt(Math.floor(P.x / TILE), Math.floor(P.y / TILE)) === r.s.b && (S.staffB?.get(r.s.b) || []).some(g => npcAlive(g) && !g.off);   // 문 닫기 전에 들어와 있던 손님은 직원이 마저 받는다
   if (C && !floorOpen(C, 0) && !inside) return { k: 'evAct', at: r.at, label: `${r.s.name} · 영업 끝`, fn: () => toast(`${r.s.name}은 문을 닫았다. 저녁 8시에 다시 연다`, 2.4) };
-  return r; }; }
+  return r; });
+
+// ---------------------------------------------------------------- 자유 모드 확장 연결 (runtime/hooks.js)
+// 아래 함수들은 여러 모듈이 cityHooks 에 등록한 것을 거쳐 돈다. 새 기능을 붙일 때는 함수를 덮어쓰지 말고 cityHooks.after/before/map/around 로 등록한다.
+// 등록할 함수가 여기 없으면 한 줄 더한다 — 빠뜨리면 그 기능은 돌지 않는다 (tests/integration/hooks.cjs 가 잡는다).
+cityUpdate = cityHooks.extend('cityUpdate', cityUpdate);   // 매 프레임, 도시 전체가 끝난 뒤
+staffInit = cityHooks.extend('staffInit', staffInit);   // 도시를 시작할 때 (새 기능의 상태 초기화)
+staffUpdate = cityHooks.extend('staffUpdate', staffUpdate);   // 매 프레임 (자유 모드 기능의 갱신은 대부분 여기)
+staffSpawn = cityHooks.extend('staffSpawn', staffSpawn);   // 건물에 들어가 직원을 세울 때
+cityActionList = cityHooks.extend('cityActionList', cityActionList);   // [행동] 후보
+shopAction = cityHooks.extend('shopAction', shopAction);
+npcDown = cityHooks.extend('npcDown', npcDown);   // 누가 쓰러질 때
+brawlHit = cityHooks.extend('brawlHit', brawlHit);
+repPrice = cityHooks.extend('repPrice', repPrice);
+repWitnessMul = cityHooks.extend('repWitnessMul', repWitnessMul);
+drawGuard = cityHooks.extend('drawGuard', drawGuard);
+drawCarScorch = cityHooks.extend('drawCarScorch', drawCarScorch);
+drawStreetDeco = cityHooks.extend('drawStreetDeco', drawStreetDeco);
+drawStreetDecoGlow = cityHooks.extend('drawStreetDecoGlow', drawStreetDecoGlow);
+drawStoreSigns = cityHooks.extend('drawStoreSigns', drawStoreSigns);
+drawMiniCity = cityHooks.extend('drawMiniCity', drawMiniCity);
 
 // ---------------------------------------------------------------- 자유 모드 이야기: 은퇴한 전직 요원 '올빼미'
 // 설정: 올빼미는 국가 비밀 처리반에서 은퇴한 요원이다. 지금은 아무 소속도 없다 — 경찰 눈에는 그냥 범죄자다.
