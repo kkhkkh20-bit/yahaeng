@@ -20,20 +20,32 @@ function renderMapBig() {
     const L = CUR_F; let c; try { setLayer(0); c = renderMap({ x0, y0, x1, y1, marks: true }); } finally { setLayer(L); }
     const t = document.createElement('canvas'); t.width = w; t.height = h;
     t.getContext('2d').drawImage(c, px0 - x0 * TILE, py0 - y0 * TILE, w, h, 0, 0, w, h); c.width = c.height = 0; return t;
-  });
+  }, true);
 }
 // 큰 그림을 조각마다 처음 보일 때 굽고, 최근에 쓴 조각 LAZY_CAP장만 남긴다.
 // 큰 도시를 한꺼번에 구우면 캔버스가 5억 픽셀을 넘어 휴대폰(특히 아이폰 사파리)이 탭을 강제로 닫는다
 const LAZY_CAP=COARSE_RENDER_CACHE?14:40;
-function lazyBig(Wp, Hp, bake) {
+// strips: 미리 굽기를 조각 하나 통째가 아니라 BIG_STRIP 높이 띠로 나눠 프레임마다 한 띠씩 굽는다 (바닥 지도만).
+// 달리다 새 조각에 닿을 때 한 장(1024px)을 한 프레임에 굽느라 60~70ms씩 세 번 연달아 멈칫하던 것. 화면에 바로 필요하면 남은 띠를 그 자리에서 마저 굽는다
+const BIG_STRIP = 128;
+function lazyBig(Wp, Hp, bake, strips) {
   const T = BIG_T, nx = Math.ceil(Wp / T), ny = Math.ceil(Hp / T);
-  return { big: true, lazy: true, width: Wp, height: Hp, nx, ny, tiles: new Array(nx * ny).fill(null), live: [],
-    get(k) { if(this.disposed)return null;let t = this.tiles[k]; const L = this.live;
-      if (t) { const i = L.indexOf(k); if (i >= 0 && i !== L.length - 1) { L.splice(i, 1); L.push(k); } return t; }
-      const i = k % nx, j = (k / nx) | 0; t = this.tiles[k] = bake(i * T, j * T, Math.min(T, Wp - i * T), Math.min(T, Hp - j * T)); L.push(k);
+  return { big: true, lazy: true, width: Wp, height: Hp, nx, ny, tiles: new Array(nx * ny).fill(null), live: [], part: null,
+    install(k, t) { const L = this.live; this.tiles[k] = t; L.push(k);
       const V=bigViewTiles(this),limit=Math.max(LAZY_CAP,V.size);
       while (L.length > limit) { const at=L.findIndex(o=>o!==k&&!V.has(o)); const o=L.splice(at<0?0:at,1)[0], c=this.tiles[o]; if(c)c.width=c.height=0;this.tiles[o]=null; }
-      return t; } };
+      return t; },
+    stripStep(k) {   // 띠 하나를 굽는다. 다 구웠으면 조각을 넣고 true
+      const i = k % nx, j = (k / nx) | 0, w = Math.min(T, Wp - i * T), h = Math.min(T, Hp - j * T);
+      let P = this.part; if (!P || P.k !== k) { if (P) P.c.width = P.c.height = 0; P = this.part = { k, y: 0, c: document.createElement('canvas') }; P.c.width = w; P.c.height = h; }
+      const sh = Math.min(BIG_STRIP, h - P.y), c = bake(i * T, j * T + P.y, w, sh); P.c.getContext('2d').drawImage(c, 0, P.y); c.width = c.height = 0; P.y += sh;
+      if (P.y < h) return false; this.part = null; this.install(k, P.c); return true; },
+    prefetch(k) { if (this.disposed || this.tiles[k]) return true; if (!strips) { this.get(k); return true; }
+      if (!frameWork.can()) return false; return frameWork.run(() => this.stripStep(k)); },   // 띠 굽기도 프레임 예산 안에서 (runtime/frame_work.js)
+    get(k) { if(this.disposed)return null;let t = this.tiles[k]; const L = this.live;
+      if (t) { const i = L.indexOf(k); if (i >= 0 && i !== L.length - 1) { L.splice(i, 1); L.push(k); } return t; }
+      if (strips && this.part && this.part.k === k) { while (!this.stripStep(k)); return this.tiles[k]; }   // 반쯤 구운 조각: 남은 띠만
+      const i = k % nx, j = (k / nx) | 0; return this.install(k, bake(i * T, j * T, Math.min(T, Wp - i * T), Math.min(T, Hp - j * T))); } };
 }
 // Keep the displayed tiles resident. A wide driving view may need more than the
 // walking budget; the allowance follows the visible working set, not the city.
@@ -50,9 +62,10 @@ function prefetchBig(B) {
   // Prefetch is optional: never trade a visible tile for one outside the view.
   const near=bigViewTiles(B,BIG_T/2);
   if(B.live.length>=Math.max(LAZY_CAP,visible.size)&&B.live.every(k=>near.has(k)))return;
+  if (B.part && near.has(B.part.k)) { B.prefetch(B.part.k); return; }   // 굽던 조각부터 마저
   const [vx, vy, vw, vh] = viewRect(BIG_T / 2), T = BIG_T;
   for (let j = Math.max(0, Math.floor(vy / T)); j <= Math.min(B.ny - 1, Math.floor((vy + vh) / T)); j++)
-    for (let i = Math.max(0, Math.floor(vx / T)); i <= Math.min(B.nx - 1, Math.floor((vx + vw) / T)); i++) if (!B.tiles[j * B.nx + i]) { B.get(j * B.nx + i); return; }
+    for (let i = Math.max(0, Math.floor(vx / T)); i <= Math.min(B.nx - 1, Math.floor((vx + vw) / T)); i++) if (!B.tiles[j * B.nx + i]) { B.prefetch(j * B.nx + i); return; }
 }
 // 큰 도시 지붕 그림: 건물 수백 채를 시작할 때 다 굽지 않고(약 80MB), 처음 쓸 때 굽고 최근 ROOF_CAP채만 남긴다
 const ROOF_CAP=COARSE_RENDER_CACHE?70:160,roofLive=[];

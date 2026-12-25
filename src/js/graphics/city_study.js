@@ -48,9 +48,27 @@ function drawAssetCar(v){
  const T=vType(v),f=cityVehicleArt.frames[T.model||v.type]||cityVehicleArt.frames[v.police?'police':'sedan'];
  const i=Math.round(((v.a%TAU+TAU)%TAU)/TAU*48)%48,scale=f.scale,r=f.rects[i];
  ctx.save();ctx.rotate(-v.a-Math.PI/2);ctx.imageSmoothingEnabled=false;
- if(v.dead)ctx.filter='brightness(.28) saturate(.2)';else if(v.hue)ctx.filter=`hue-rotate(${v.hue|0}deg)`;  // 도색소에서 칠한 차
- ctx.drawImage(cityVehicleAtlas,...r,-f.anchor[0]*scale,-f.anchor[1]*scale,r[2]*scale,r[3]*scale);
+ // 부서진 차·도색한 차: 화면 캔버스에 필터를 걸면 차 한 대에 수십 ms(느린 길). 그 각도 그림을 한 번만 걸러 두고 그대로 찍는다
+ const fl=v.dead?'brightness(.28) saturate(.2)':v.hue?`hue-rotate(${v.hue|0}deg)`:null,src=fl?carFiltered(T.model||v.type,i,r,fl):null;
+ if(src)ctx.drawImage(src,-f.anchor[0]*scale,-f.anchor[1]*scale,r[2]*scale,r[3]*scale);
+ else ctx.drawImage(carAtlasSource(),...r,-f.anchor[0]*scale,-f.anchor[1]*scale,r[2]*scale,r[3]*scale);
  ctx.restore();return true;
+}
+// 차 그림 한 장(2398×3617, 풀면 33MB)은 매 프레임 쓰는데도 브라우저가 가끔 풀어 둔 것을 버려 다시 푸느라 한 프레임이 130~190ms 걸렸다.
+// 자유 모드에서는 화면 밖에서 풀어 계속 들고 쓴다 (runtime/decoded_images.js, pin). 준비될 때까지는 원래 그림
+function carAtlasSource(){return STAGE?.cityLife&&decodedImages.get(cityVehicleAtlas,cityVehicleAtlas,{pin:true})||cityVehicleAtlas;}
+const carFilterCache=new Map();
+function carFiltered(model,i,r,fl){
+ const k=model+'|'+i+'|'+fl;let c=carFilterCache.get(k);if(c){carFilterCache.delete(k);carFilterCache.set(k,c);return c;}
+ // 캔버스 필터는 쓰지 않는다 (차 그림 한 장에도 100ms 넘게 걸릴 때가 있다). 작은 그림이라 픽셀을 직접 바꾼다: CSS hue-rotate / brightness·saturate 와 같은 식
+ c=document.createElement('canvas');c.width=r[2];c.height=r[3];const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=false;x.drawImage(carAtlasSource(),...r,0,0,r[2],r[3]);
+ const id=x.getImageData(0,0,r[2],r[3]),d=id.data,hm=/hue-rotate\((-?\d+)deg\)/.exec(fl);let M;
+ if(hm){const a=+hm[1]*Math.PI/180,co=Math.cos(a),si=Math.sin(a);M=[.213+co*.787-si*.213,.715-co*.715-si*.715,.072-co*.072+si*.928,.213-co*.213+si*.143,.715+co*.285+si*.140,.072-co*.072-si*.283,.213-co*.213-si*.787,.715-co*.715+si*.715,.072+co*.928+si*.072];}
+ else{const b=.28,q=.2;M=[(.213+.787*q)*b,(.715-.715*q)*b,(.072-.072*q)*b,(.213-.213*q)*b,(.715+.285*q)*b,(.072-.072*q)*b,(.213-.213*q)*b,(.715-.715*q)*b,(.072+.928*q)*b];}
+ for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const R=d[i],G2=d[i+1],B=d[i+2];d[i]=M[0]*R+M[1]*G2+M[2]*B;d[i+1]=M[3]*R+M[4]*G2+M[5]*B;d[i+2]=M[6]*R+M[7]*G2+M[8]*B;}
+ x.putImageData(id,0,0);
+ carFilterCache.set(k,c);if(carFilterCache.size>160){const o=carFilterCache.keys().next().value,oc=carFilterCache.get(o);carFilterCache.delete(o);oc.width=oc.height=0;}
+ return c;
 }
 const citySignArt=A.citySigns,citySignAtlas=createRenderImage();
 if(citySignArt)citySignAtlas.src=citySignArt.src;
@@ -138,7 +156,7 @@ function drawStudyFacade(b){
  }
  ctx.save();ctx.imageSmoothingEnabled=false;
  ctx.drawImage(F.c,x,y-TILE);
- if(STAGE.cityLife)drawStoreSigns(b,!DBG.neon);  // 간판은 여기서 한 번만: 정면은 어둠·네온 단계 뒤(지붕 단계)에 그려지므로 빛 번짐도 여기서 같이 그린다
+ if(STAGE.cityLife){const shut=typeof floorOpen==='function'&&b.kind==='shop'&&!floorOpen(b,0);if(shut){drawClosedShutters(b);ctx.save();ctx.globalAlpha*=0.55;drawStoreSigns(b,false);ctx.restore();/* 어두운 벽 위에 반투명으로: ctx.filter(밝기)는 간판마다 화면 전체를 다시 칠해 새벽엔 프레임이 10배 느려졌다(16→185ms) */}else drawStoreSigns(b,!DBG.neon);}  // 밤 시계(47zy): 문 닫은 가게는 셔터를 내리고 간판 불을 끈다  // 간판은 여기서 한 번만: 정면은 어둠·네온 단계 뒤(지붕 단계)에 그려지므로 빛 번짐도 여기서 같이 그린다
  b.signRects=[];ctx.restore();
 }
 function studyFacadeParts(q,b,x,y,w,h,bi,spec,W){

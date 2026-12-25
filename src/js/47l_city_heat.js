@@ -5,7 +5,7 @@
 // 기록: 훔친 차·운행·환자·승객·검거·폭발·체포·쓰러짐·최고 수배·운전 거리·번 돈. 업적을 이루면 보너스. 진행 저장에 함께 남는다.
 const HELI_SPD = 330, HELI_SPOT = 72;
 function heatInit() { S.heli = null; S.blockT = S.t + 8; S.fst = Object.assign({}, S.fstSaved || {}); S.fach = Object.assign({}, S.fachSaved || {}); S.cashSeen = S.cash || 0; }
-const fstat = (k, n = 1) => { if (S.fst) S.fst[k] = (S.fst[k] || 0) + n; };
+const fstat = (k, n = 1) => { if (S.fst) S.fst[k] = (S.fst[k] || 0) + n; if (STAGE.cityLife && typeof karmaFromStat === 'function') karmaFromStat(k, n); };   // 성향 (47zt5)
 function heatUpdate(dt) {
   if (!STAGE.cityLife || !S.player) return;
   const P = S.player;
@@ -43,13 +43,19 @@ function heliSound(k) {
   HELI_SND.g.gain.setTargetAtTime(k * 0.35, AC.currentTime, 0.3);
 }
 // 그리기 (어둠 위): 땅의 서치라이트 → 헬기 그림자 → 헬기(위에서 본 모습: 몸통·꼬리·꼬리날개·돌아가는 주날개·경광등)
+let heliShadowC = null;
+function heliShadow(x, y, k, rot) {
+  const f = itemArt?.frames?.heli; if (!f || !itemReady()) return;
+  if (!heliShadowC) { const c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const q = c.getContext('2d'); q.drawImage(itemAtlas, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#000'; q.fillRect(0, 0, f[2], f[3]); heliShadowC = c; }
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.35; ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(heliShadowC, -f[2] * k / 2, -f[3] * k / 2, f[2] * k, f[3] * k); ctx.restore();
+}
 function drawHeli() {
   const H = S.heli; if (!H || flOf(S.player)) return;
   if (!H.leave && inView(H.sx, H.sy, 120)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(H.sx, H.sy, 0, H.sx, H.sy, HELI_SPOT * 1.25);
     g.addColorStop(0, `rgba(235,240,255,${H.lit ? 0.42 : 0.3})`); g.addColorStop(0.75, 'rgba(225,232,255,.18)'); g.addColorStop(1, 'rgba(225,232,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(H.sx, H.sy, HELI_SPOT * 1.25, 0, TAU); ctx.fill(); ctx.restore(); }
   if (!inView(H.x, H.y, 200)) return;
   // 그림자 (높이 떠 있다 — 북서쪽 빛) · 몸체(도트, 경찰 남색) · 회전 날개(정지/흐림 두 장을 돌린다) · 경광등
-  ctx.save(); ctx.globalAlpha = 0.35; ctx.filter = 'brightness(0)'; drawItem('heli', H.x + 70, H.y + 100, 1.7, H.a + Math.PI / 2); ctx.restore();
+  heliShadow(H.x + 70, H.y + 100, 1.7, H.a + Math.PI / 2);   // 검은 실루엣은 한 번만 만들어 둔다 (화면에 필터를 걸면 매 프레임 느린 길)
   if (!drawItem('heli', H.x, H.y, 1.7, H.a + Math.PI / 2)) { ctx.fillStyle = '#20305a'; ctx.beginPath(); ctx.ellipse(H.x, H.y, 30, 16, H.a, 0, TAU); ctx.fill(); }
   drawItem('rotorBlur', H.x + Math.cos(H.a) * 8, H.y + Math.sin(H.a) * 8, 1.7, S.t * 21, 0.75);
   drawItem('rotor', H.x + Math.cos(H.a) * 8, H.y + Math.sin(H.a) * 8, 1.7, S.t * 21 + 0.4, 0.25);
@@ -95,7 +101,7 @@ function freeStatsPanel() {
   const s = S.fst || {}, km = ((s.dist || 0) / 1000).toFixed(1), row = (n, v) => ({ name: n, price: null, tag: String(v), ok: false, buy: () => {} });
   const done = FREE_ACH.filter(a => S.fach[a[0]]).length;
   shopPanel(`자유 모드 기록 · 업적 ${done}/${FREE_ACH.length}`, [
-    row('번 돈', `${s.earned || 0}만`), row('훔친 차', s.carsStolen || 0), row('운전 거리', `${km}km`), row('택시 손님 · 환자 · 버스 승객', `${s.taxi || 0} · ${s.patients || 0} · ${s.busRiders || 0}`),
-    row('도주 차량 검거', s.perps || 0), row('폭발시킨 차', s.explosions || 0), row('총으로 쓰러뜨림', s.gunKills || 0), row('체포 · 쓰러짐', `${s.arrests || 0} · ${s.downs || 0}`), row('최고 수배', '★'.repeat(s.maxWanted || 0) || '없음'),
+    ...(typeof karmaName === 'function' ? [row('성향', `${karmaName()} (${Math.round(s.karma || 0)})`)] : []), row('번 돈', `${s.earned || 0}만`), row('훔친 차', s.carsStolen || 0), row('운전 거리', `${km}km`), row('택시 손님 · 환자 · 버스 승객', `${s.taxi || 0} · ${s.patients || 0} · ${s.busRiders || 0}`),
+    row('도주 차량 검거', s.perps || 0), row('폭발시킨 차', s.explosions || 0), row('총으로 쓰러뜨림', s.gunKills || 0), row('체포 · 쓰러짐', `${s.arrests || 0} · ${s.downs || 0}`), row('최고 수배', '★'.repeat(s.maxWanted || 0) || '없음'), row('턴 행인 · 뒤진 지갑 · 계산대', `${s.mugged || 0} · ${s.wallets || 0} · ${s.tills || 0}`), row('혼낸 시비꾼 · 지구대 털이 · 비운 동네', `${s.rudeTaught || 0} · ${(s.stationRob || 0) + (s.stationArms || 0)} · ${s.emptied || 0}`),
     ...FREE_ACH.map(([id, name, desc, , bonus]) => ({ name: `${S.fach[id] ? '✔' : '○'} ${name} — ${desc}`, price: null, tag: S.fach[id] ? '달성' : `+${bonus}만`, ok: false, buy: () => {} }))]);
 }

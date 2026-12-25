@@ -6,9 +6,11 @@ function setFpsCap(v) { FPS_CAP = v; try { localStorage.setItem('yahaeng.fps2', 
 // Rendering can dip below 20 fps. Keep elapsed movement and timers, bounded into
 // small collision steps; a long interruption still cannot fast-forward the map.
 function advanceGameFrame(elapsed) {
-  const total=Math.max(0,Math.min(STAGE.artSlice?.25:.12,elapsed));
+  // 자유 모드: 프레임이 늦으면 60Hz 걸음을 여러 번 도는 대신 걸음을 길게(최대 1/30초) 딛는다. 도시 한 걸음이 4~6ms라
+  // 멈칫 한 번(100ms) 뒤에 7걸음(40ms)을 몰아 돌면 다음 프레임도 늦어져 멈칫이 여러 프레임으로 번졌다. 이제 많아야 세 걸음
+  const city=!!STAGE.cityLife,total=Math.max(0,Math.min(STAGE.artSlice?.25:city?.1:.12,elapsed));
   if(!total)return;
-  const count=STAGE.artSlice?Math.ceil(total*60):Math.max(1,Math.round(total*60)),step=total/count;
+  const count=STAGE.artSlice?Math.ceil(total*60):city?Math.min(3,Math.max(1,Math.ceil(total*30-.05))):Math.max(1,Math.round(total*60)),step=total/count;
   let advanced=false;
   for(let i=0;i<count;i++){
     if(!running||paused||S.over||tactical||DLG.modal||hudInspecting())break;

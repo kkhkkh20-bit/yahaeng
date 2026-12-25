@@ -63,6 +63,8 @@ def main():
         subprocess.run(['node', os.path.join(ROOT, 'tests/integration/physical_interactions.cjs')], cwd=ROOT, check=True)
         subprocess.run(['node', os.path.join(ROOT, 'tests/integration/runtime_stability.cjs')], cwd=ROOT, check=True)
         subprocess.run(['node', os.path.join(ROOT, 'tests/integration/canvas_cache.cjs')], cwd=ROOT, check=True)
+        subprocess.run(['node', os.path.join(ROOT, 'tests/integration/frame_budget.cjs')], cwd=ROOT, check=True)
+        subprocess.run(['node', os.path.join(ROOT, 'tests/integration/hooks.cjs')], cwd=ROOT, check=True)
         subprocess.run(['node', os.path.join(ROOT, 'tests/integration/render_demand.cjs')], cwd=ROOT, check=True)
         subprocess.run(['node', os.path.join(ROOT, 'tests/integration/ambient_chats.cjs')], cwd=ROOT, check=True)
         subprocess.run(['node', os.path.join(ROOT, 'tests/integration/sign_culling.cjs')], cwd=ROOT, check=True)
